@@ -1,0 +1,115 @@
+"""Safety rules as pure functions: no database, no network, no LLM.
+
+Every path that can change a cart or place an order calls these, so a prompt
+injection or a confused model cannot skip them.
+"""
+import math
+import re
+
+from .config import AVERAGE_SPEED_KMPH
+from .errors import TwiggyError
+
+DIETS = ("veg", "jain", "eggetarian", "nonveg")
+KNOWN_ALLERGENS = {"dairy", "egg", "gluten", "peanut", "shellfish", "soy", "tree_nut"}
+
+# Everyday words mapped to the labels used in the dataset.
+ALLERGEN_ALIASES = {
+    "milk": ["dairy"], "lactose": ["dairy"], "cheese": ["dairy"], "paneer": ["dairy"],
+    "wheat": ["gluten"],
+    "groundnut": ["peanut"],
+    "nut": ["peanut", "tree_nut"],
+    "almond": ["tree_nut"], "cashew": ["tree_nut"], "walnut": ["tree_nut"], "pistachio": ["tree_nut"],
+    "soya": ["soy"], "soybean": ["soy"],
+    "prawn": ["shellfish"], "shrimp": ["shellfish"], "crab": ["shellfish"],
+}
+
+CITY_ALIASES = {"bangalore": "Bengaluru", "bombay": "Mumbai", "new delhi": "Delhi", "madras": "Chennai"}
+# Used when an address has no coordinates: the middle of that city's restaurants.
+CITY_CENTRES = {
+    "Bengaluru": (12.9680, 77.5871), "Mumbai": (19.0590, 72.8782), "Delhi": (28.6225, 77.2146),
+    "Hyderabad": (17.3892, 78.4804), "Chennai": (13.0689, 80.2747), "Pune": (18.5116, 73.8745),
+}
+
+
+def normalise_diet(value) -> str:
+    key = re.sub(r"[^a-z]", "", str(value or "").lower())
+    key = {"vegetarian": "veg", "nonvegetarian": "nonveg", "eggitarian": "eggetarian"}.get(key, key)
+    if key not in DIETS:
+        raise TwiggyError("INVALID_DIET", f"diet must be one of: {', '.join(DIETS)}")
+    return key
+
+
+def normalise_city(value) -> str:
+    key = str(value or "").strip().lower()
+    city = CITY_ALIASES.get(key, key.title())
+    if city not in CITY_CENTRES:
+        raise TwiggyError("INVALID_CITY", f"city must be one of: {', '.join(CITY_CENTRES)}")
+    return city
+
+
+def normalise_allergens(values) -> list[str]:
+    """Map words to dataset labels. Unknown words are kept, never silently dropped."""
+    if values is None:
+        return []
+    if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
+        raise TwiggyError("INVALID_ALLERGENS", "allergens must be a list of words")
+    result = set()
+    for raw in values:
+        key = re.sub(r"[\s-]+", "_", raw.strip().lower())
+        if not key:
+            continue
+        singular = key[:-1] if key.endswith("s") else key
+        if key in KNOWN_ALLERGENS:
+            result.add(key)
+        elif singular in KNOWN_ALLERGENS:
+            result.add(singular)
+        else:
+            result.update(ALLERGEN_ALIASES.get(key) or ALLERGEN_ALIASES.get(singular) or [singular])
+    return sorted(result)
+
+
+def dish_problem(profile: dict, dish: dict) -> TwiggyError | None:
+    """The single answer to 'may this user eat this dish?'. None means yes."""
+    name_words = re.findall(r"[a-z]+", dish["name"].lower())
+    hits = [
+        a for a in profile["allergens"]
+        # The dataset has no label for e.g. fish, so untracked allergens check the name too.
+        if a in dish["allergens"] or (a not in KNOWN_ALLERGENS and a in name_words)
+    ]
+    if hits:
+        return TwiggyError(
+            "ALLERGEN_BLOCKED",
+            f"{dish['name']} contains {', '.join(h.replace('_', ' ') for h in hits)}, "
+            "which is on your allergy list.", 409)
+
+    diet, kind = profile["diet"], dish["veg_type"]
+    allowed = {
+        "nonveg": True,
+        "eggetarian": kind in ("veg", "egg"),
+        "veg": kind == "veg",
+        "jain": kind == "veg" and dish["jain_friendly"],
+    }[diet]
+    if not allowed:
+        return TwiggyError("DIET_BLOCKED", f"{dish['name']} does not fit your {diet} diet.", 409)
+    return None
+
+
+def allergen_warnings(profile: dict) -> list[str]:
+    unknown = [a for a in profile["allergens"] if a not in KNOWN_ALLERGENS]
+    if not unknown:
+        return []
+    return [f"Restaurants do not label {', '.join(unknown)}, so please check with the restaurant."]
+
+
+def distance_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Haversine (great-circle) distance."""
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    h = (math.sin((p2 - p1) / 2) ** 2
+         + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lng2 - lng1) / 2) ** 2)
+    return 2 * 6371 * math.asin(math.sqrt(h))
+
+
+def eta_minutes(profile: dict, restaurant: dict, prep_minutes: int) -> int:
+    """Preparation time plus travel time, rounded up so we never under-promise."""
+    km = distance_km(profile["lat"], profile["lng"], restaurant["lat"], restaurant["lng"])
+    return math.ceil(prep_minutes + km / AVERAGE_SPEED_KMPH * 60)

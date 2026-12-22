@@ -1,0 +1,107 @@
+"""HTTP layer: turns requests into calls to the modules above, and errors into JSON."""
+import json
+from contextlib import asynccontextmanager
+
+from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+from starlette.routing import Route
+
+from . import catalog, db, orders, users
+from .errors import TwiggyError
+
+
+async def _body(request: Request) -> dict:
+    raw = await request.body()
+    try:
+        data = json.loads(raw) if raw else {}
+    except ValueError:
+        data = None
+    if not isinstance(data, dict):
+        raise TwiggyError("INVALID_JSON", "The body must be a JSON object")
+    return data
+
+
+def _bearer(request: Request) -> str:
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    return token.strip() if scheme.lower() == "bearer" else ""
+
+
+def public(action, status: int = 200):
+    """Route without login: action(body)."""
+    async def endpoint(request: Request):
+        return JSONResponse(await run_in_threadpool(action, await _body(request)), status)
+    return endpoint
+
+
+def private(action):
+    """Route that needs a token: action(user, body, request)."""
+    async def endpoint(request: Request):
+        user = await run_in_threadpool(users.user_for_token, _bearer(request))
+        return JSONResponse(await run_in_threadpool(action, user, await _body(request), request))
+    return endpoint
+
+
+def _number(params, name: str, kind=int):
+    if not params.get(name):
+        return None
+    try:
+        return kind(params[name])
+    except ValueError:
+        raise TwiggyError("INVALID_FILTER", f"{name} must be a number")
+
+
+def _flag(params, name: str) -> bool:
+    return params.get(name, "").lower() in ("1", "true", "yes")
+
+
+def _search(user, _body, request):
+    p = request.query_params
+    return catalog.search(
+        user, query=p.get("q", ""), cuisine=p.get("cuisine"), veg_only=_flag(p, "veg"),
+        min_price=_number(p, "min_price"), max_price=_number(p, "max_price"),
+        min_rating=_number(p, "min_rating", float), max_eta_minutes=_number(p, "max_eta"),
+        min_spice=_number(p, "min_spice"), max_spice=_number(p, "max_spice"),
+        include_closed=_flag(p, "include_closed"), limit=_number(p, "limit") or 10)
+
+
+def _add(user, body, _request):
+    return orders.add_to_cart(user, body.get("dish_id", ""), body.get("quantity", 1),
+                              body.get("mode", "add"), body.get("replace_cart") is True)
+
+
+async def _on_error(_request, error: TwiggyError):
+    return JSONResponse({"error": {"code": error.code, "message": error.message}}, error.status)
+
+
+@asynccontextmanager
+async def _lifespan(_app):
+    await run_in_threadpool(db.init)
+    yield
+
+
+app = Starlette(
+    lifespan=_lifespan,
+    exception_handlers={TwiggyError: _on_error},
+    routes=[
+        Route("/api/health", public(lambda _: {"ok": True})),
+        Route("/api/eval/token", public(lambda b: {"token": users.create_eval_user(b)}), methods=["POST"]),
+        Route("/api/signup", public(lambda b: {"token": users.sign_up(b)}, 201), methods=["POST"]),
+        Route("/api/login", public(lambda b: {"token": users.log_in(b)}), methods=["POST"]),
+        Route("/api/profile", private(lambda u, b, r: u)),
+        Route("/api/profile", private(lambda u, b, r: users.update_profile(u, b)), methods=["PATCH"]),
+        Route("/api/restaurants", private(_search)),
+        Route("/api/restaurants/{id}/menu", private(lambda u, b, r: catalog.menu(u, r.path_params["id"]))),
+        Route("/api/cart", private(lambda u, b, r: orders.view_cart(u))),
+        Route("/api/cart", private(lambda u, b, r: orders.clear_cart(u)), methods=["DELETE"]),
+        Route("/api/cart/items", private(_add), methods=["POST"]),
+        Route("/api/orders/preview", private(lambda u, b, r: orders.preview_order(u)), methods=["POST"]),
+        Route("/api/orders", private(lambda u, b, r: orders.list_orders(u))),
+        Route("/api/orders", private(lambda u, b, r: orders.place_order(u, b.get("confirmation_id", ""))),
+              methods=["POST"]),
+        Route("/api/orders/{id}", private(lambda u, b, r: orders.track_order(u, r.path_params["id"]))),
+        Route("/api/orders/{id}/cancel", private(lambda u, b, r: orders.cancel_order(u, r.path_params["id"])),
+              methods=["POST"]),
+    ],
+)

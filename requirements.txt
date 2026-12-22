@@ -1,0 +1,5 @@
+starlette>=1.7,<2
+uvicorn>=0.54
+mcp>=2.3,<3
+psycopg[binary]>=3.2
+pytest>=9

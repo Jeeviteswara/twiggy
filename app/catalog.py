@@ -1,0 +1,98 @@
+"""Restaurant search and menus, always seen through one user's profile."""
+import re
+
+from . import rules
+from .db import catalog
+from .errors import TwiggyError
+
+
+def get_restaurant(restaurant_id: str) -> dict:
+    restaurant = catalog()[0].get(str(restaurant_id).strip().upper())
+    if not restaurant:
+        raise TwiggyError("RESTAURANT_NOT_FOUND", f"No restaurant with id {restaurant_id}", 404)
+    return restaurant
+
+
+def get_dish(dish_id: str) -> dict:
+    dish = catalog()[1].get(str(dish_id).strip().upper())
+    if not dish:
+        raise TwiggyError("DISH_NOT_FOUND", f"No dish with id {dish_id}", 404)
+    return dish
+
+
+def dish_view(user: dict, dish: dict, restaurant: dict) -> dict:
+    problem = rules.dish_problem(user, dish)
+    return {**{k: dish[k] for k in ("id", "name", "price", "veg_type", "jain_friendly", "spice_level",
+                                    "allergens", "prep_minutes", "rating")},
+            "eta_minutes": rules.eta_minutes(user, restaurant, dish["prep_minutes"]),
+            "can_order": problem is None,
+            "blocked_reason": problem.message if problem else None}
+
+
+def restaurant_view(restaurant: dict) -> dict:
+    """No `description`: it is untrusted text and some of it is prompt injection."""
+    return {k: restaurant[k] for k in ("id", "name", "city", "cuisine", "rating", "open_hours",
+                                       "is_open", "price_band")}
+
+
+def _words(text: str) -> list[str]:
+    return [w[:-1] if len(w) > 3 and w.endswith("s") else w for w in re.findall(r"[a-z0-9]+", text.lower())]
+
+
+def _matches(query: list[str], text: str) -> bool:
+    """Every query word must start some word in the text; numbers must match exactly."""
+    words = _words(text)
+    return all(any(w == q if q.isdigit() else w.startswith(q) for w in words) for q in query)
+
+
+def search(user: dict, query: str = "", cuisine: str | None = None, veg_only: bool = False,
+           min_price: int | None = None, max_price: int | None = None, min_rating: float | None = None,
+           max_eta_minutes: int | None = None, min_spice: int | None = None, max_spice: int | None = None,
+           include_closed: bool = False, limit: int = 10, dishes_per_restaurant: int = 5) -> dict:
+    """Restaurants in the user's city with the dishes that match and are safe for them."""
+    restaurants, dishes = catalog()
+    query_words, cuisine_words = _words(query or ""), _words(cuisine or "")
+    found: dict[str, list[dict]] = {}
+    hidden: dict[str, int] = {}
+    for dish in dishes.values():
+        r = restaurants[dish["restaurant_id"]]
+        if (r["city"] != user["city"]
+                or (not r["is_open"] and not include_closed)
+                or (min_rating is not None and r["rating"] < min_rating)
+                or (cuisine_words and not _matches(cuisine_words, r["cuisine"]))
+                or (veg_only and dish["veg_type"] != "veg")
+                or (min_price is not None and dish["price"] < min_price)
+                or (max_price is not None and dish["price"] > max_price)
+                or (min_spice is not None and dish["spice_level"] < min_spice)
+                or (max_spice is not None and dish["spice_level"] > max_spice)
+                # The whole query must fit the dish, or the restaurant. Mixing the two would let
+                # "chicken biryani" match a chicken roll sold at "Biryani Hub".
+                or not (_matches(query_words, dish["name"])
+                        or _matches(query_words, f"{r['name']} {r['cuisine']}"))):
+            continue
+        view = dish_view(user, dish, r)
+        if max_eta_minutes is not None and view["eta_minutes"] > max_eta_minutes:
+            continue
+        if not view["can_order"]:
+            code = rules.dish_problem(user, dish).code
+            hidden[code] = hidden.get(code, 0) + 1
+            continue
+        found.setdefault(r["id"], []).append(view)
+
+    results = []
+    for restaurant_id, matches in found.items():
+        matches.sort(key=lambda d: (-d["rating"], d["price"]))
+        results.append({**restaurant_view(restaurants[restaurant_id]),
+                        "matching_dishes": len(matches), "dishes": matches[:dishes_per_restaurant]})
+    results.sort(key=lambda r: (-r["dishes"][0]["rating"], -r["rating"], r["id"]))
+    return {"total": len(results), "restaurants": results[:max(1, min(limit, 20))],
+            # Lets the agent say "there is prawn curry, but you are allergic" honestly.
+            "hidden_for_allergy": hidden.get("ALLERGEN_BLOCKED", 0),
+            "hidden_for_diet": hidden.get("DIET_BLOCKED", 0)}
+
+
+def menu(user: dict, restaurant_id: str) -> dict:
+    restaurant = get_restaurant(restaurant_id)
+    return {**restaurant_view(restaurant),
+            "dishes": [dish_view(user, d, restaurant) for d in catalog()[1].values()
+                       if d["restaurant_id"] == restaurant["id"]]}
