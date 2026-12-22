@@ -28,6 +28,19 @@ ORDER_STAGE_SECONDS = float(os.environ.get("ORDER_STAGE_SECONDS") or 30)
 CONFIRMATION_TTL_SECONDS = float(os.environ.get("CONFIRMATION_TTL_SECONDS") or 600)
 TOKEN_TTL_SECONDS = 60 * 24 * 3600
 
+# Any provider with an OpenAI-style API. Set LLM_PROVIDER and LLM_API_KEY; the rest has defaults.
+_PROVIDERS = {
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.8-flash"),
+    "groq": ("https://api.groq.com/openai/v1", "openai/gpt-oss-120b"),
+    "openrouter": ("https://openrouter.ai/api/v1", ""),  # needs LLM_MODEL
+}
+LLM_PROVIDER = (os.environ.get("LLM_PROVIDER") or "gemini").lower()
+_default_url, _default_model = _PROVIDERS.get(LLM_PROVIDER, ("", ""))
+LLM_BASE_URL = os.environ.get("LLM_BASE_URL") or _default_url
+LLM_MODEL = os.environ.get("LLM_MODEL") or _default_model
+LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
+DAILY_MESSAGES_PER_USER = int(os.environ.get("DAILY_MESSAGES_PER_USER") or 100)
+
 HIGH_VALUE_LIMIT = 2000  # rupees: above this the user must confirm twice
 AVERAGE_SPEED_KMPH = 25  # city traffic, used for travel time
 MAX_QUANTITY = 50

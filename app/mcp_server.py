@@ -164,11 +164,15 @@ def search_restaurants(
     max_spice: Annotated[int | None, Field(ge=0, le=5, description="Use 1 for 'mild' or 'light'")] = None,
     include_closed: bool = False,
     limit: Annotated[int, Field(ge=1, le=20)] = 5,
+    diet: Annotated[Literal["veg", "jain", "eggetarian", "nonveg"] | None, Field(
+        description="Only if the user asks for a stricter diet than their profile")] = None,
+    exclude_allergens: Annotated[list[str] | None, Field(
+        description="Extra things to avoid that the user mentioned, e.g. ['peanut']")] = None,
 ) -> SearchResult:
     """Find dishes and restaurants in the user's city. Dishes that break the user's diet or allergies are
     left out and counted in hidden_for_allergy and hidden_for_diet."""
     return _call(catalog.search, query, cuisine, veg_only, min_price, max_price, min_rating,
-                 max_eta_minutes, min_spice, max_spice, include_closed, limit)
+                 max_eta_minutes, min_spice, max_spice, include_closed, limit, diet, exclude_allergens)
 
 
 def get_menu(restaurant_id: Annotated[str, Field(description="For example R001")]) -> Menu:

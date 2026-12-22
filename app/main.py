@@ -1,4 +1,5 @@
 """HTTP layer: turns requests into calls to the modules above, and errors into JSON."""
+import asyncio
 import json
 from contextlib import asynccontextmanager
 
@@ -7,10 +8,11 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import FileResponse, JSONResponse, StreamingResponse
 from starlette.routing import Mount, Route
+from starlette.staticfiles import StaticFiles
 
-from . import catalog, db, mcp_server, orders, users
+from . import catalog, config, db, genie, mcp_server, orders, users
 from .errors import TwiggyError
 
 
@@ -73,11 +75,61 @@ def _add(user, body, _request):
                               body.get("mode", "add"), body.get("replace_cart") is True)
 
 
+def _event_stream(events) -> StreamingResponse:
+    """Send dicts to the browser as server-sent events."""
+    async def lines():
+        async for event in events:
+            yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+    return StreamingResponse(lines(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+async def _chat(request: Request):
+    token = _bearer(request)
+    user = await run_in_threadpool(users.user_for_token, token)
+    text = str((await _body(request)).get("message") or "").strip()
+    if not 1 <= len(text) <= 1000:
+        raise TwiggyError("INVALID_MESSAGE", "Write a message of up to 1,000 characters")
+    return _event_stream(genie.stream_turn(request.app, token, user, text))
+
+
+async def _order_events(request: Request):
+    """Pushes the order each time its status changes, until it is finished."""
+    user = await run_in_threadpool(users.user_for_token, _bearer(request))
+    order = await run_in_threadpool(orders.track_order, user, request.path_params["id"])
+
+    async def changes():
+        current, last = order, None
+        while True:
+            if current["status"] != last:
+                last = current["status"]
+                yield current
+            if last in ("DELIVERED", "CANCELLED"):
+                return
+            await asyncio.sleep(2)
+            current = await run_in_threadpool(orders.track_order, user, order["order_id"])
+    return _event_stream(changes())
+
+
+_PAGE_HEADERS = {"Content-Security-Policy": "default-src 'self'; style-src 'self' https://fonts.googleapis.com; "
+                                            "font-src https://fonts.gstatic.com; frame-ancestors 'none'"}
+
+
+async def _page(_request):
+    return FileResponse(config.ROOT / "app" / "static" / "index.html", headers=_PAGE_HEADERS)
+
+
 async def _on_error(_request, error: TwiggyError):
     return JSONResponse({"error": {"code": error.code, "message": error.message}}, error.status)
 
 
 API_ROUTES = [
+    Route("/", _page),
+    Mount("/static", app=StaticFiles(directory=config.ROOT / "app" / "static")),
+    Route("/api/chat", _chat, methods=["POST"]),
+    Route("/api/chat", private(lambda u, b, r: genie.history(u))),
+    Route("/api/chat", private(lambda u, b, r: genie.reset(u)), methods=["DELETE"]),
+    Route("/api/orders/{id}/events", _order_events),
     Route("/api/health", public(lambda _: {"ok": True})),
     Route("/api/eval/token", public(lambda b: {"token": users.create_eval_user(b)}), methods=["POST"]),
     Route("/api/signup", public(lambda b: {"token": users.sign_up(b)}, 201), methods=["POST"]),

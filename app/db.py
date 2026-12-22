@@ -41,6 +41,8 @@ SCHEMA = [
         restaurant_id TEXT NOT NULL REFERENCES restaurants(id), items TEXT NOT NULL,
         total INTEGER NOT NULL, eta_minutes INTEGER NOT NULL, address TEXT NOT NULL,
         placed_at DOUBLE PRECISION NOT NULL, cancelled_at DOUBLE PRECISION)""",
+    """CREATE TABLE IF NOT EXISTS chats (
+        user_id TEXT PRIMARY KEY REFERENCES users(id), state TEXT NOT NULL)""",
     "CREATE INDEX IF NOT EXISTS orders_by_user ON orders (user_id, placed_at)",
 ]
 

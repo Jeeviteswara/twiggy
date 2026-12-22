@@ -94,6 +94,14 @@ def dish_problem(profile: dict, dish: dict) -> TwiggyError | None:
     return None
 
 
+def tighten(profile: dict, diet: str | None = None, allergens: list[str] | None = None) -> dict:
+    """The profile plus extra limits. It can only get stricter, never looser."""
+    strictness = ("nonveg", "eggetarian", "veg", "jain")
+    strictest = max(profile["diet"], normalise_diet(diet) if diet else "nonveg", key=strictness.index)
+    return {**profile, "diet": strictest,
+            "allergens": sorted({*profile["allergens"], *normalise_allergens(allergens)})}
+
+
 def allergen_warnings(profile: dict) -> list[str]:
     unknown = [a for a in profile["allergens"] if a not in KNOWN_ALLERGENS]
     if not unknown:

@@ -42,12 +42,15 @@ def _clean_profile(data: dict) -> dict:
     elif not all(isinstance(v, (int, float)) for v in (lat, lng)) or \
             rules.distance_km(lat, lng, *rules.CITY_CENTRES[city]) > 60:
         raise TwiggyError("INVALID_LOCATION", f"lat and lng must be a point in {city}")
+    address = str(data.get("address") or "").strip()
+    if not address or address.startswith("City centre, "):  # our own placeholder follows the city
+        address = f"City centre, {city}"
     return {
         "name": str(data.get("name") or "Guest")[:80],
         "diet": rules.normalise_diet(data.get("diet")),
         "allergens": rules.normalise_allergens(data.get("allergens")),
         "budget": int(budget) if budget is not None else None,
-        "address": str(data.get("address") or f"City centre, {city}")[:300],
+        "address": address[:300],
         "city": city, "lat": lat, "lng": lng,
     }
 

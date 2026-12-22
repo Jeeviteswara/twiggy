@@ -48,8 +48,10 @@ def _matches(query: list[str], text: str) -> bool:
 def search(user: dict, query: str = "", cuisine: str | None = None, veg_only: bool = False,
            min_price: int | None = None, max_price: int | None = None, min_rating: float | None = None,
            max_eta_minutes: int | None = None, min_spice: int | None = None, max_spice: int | None = None,
-           include_closed: bool = False, limit: int = 10, dishes_per_restaurant: int = 5) -> dict:
+           include_closed: bool = False, limit: int = 10, diet: str | None = None,
+           exclude_allergens: list[str] | None = None, dishes_per_restaurant: int = 5) -> dict:
     """Restaurants in the user's city with the dishes that match and are safe for them."""
+    user = rules.tighten(user, diet, exclude_allergens)
     restaurants, dishes = catalog()
     query_words, cuisine_words = _words(query or ""), _words(cuisine or "")
     found: dict[str, list[dict]] = {}

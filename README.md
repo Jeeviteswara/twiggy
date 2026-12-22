@@ -6,12 +6,14 @@ Food ordering for AI assistants: a commerce API, an MCP server and Genie, a web 
 
 | Part | State |
 |---|---|
-| M1 Auth and profile | API done |
+| M1 Auth and profile | Done |
 | M2 Commerce API | Done |
 | M3 MCP server | Done, tested with MCP Inspector and the official Python client |
-| M4 Genie agent | Not started |
-| M5 Guardrails in code | Done in the shared rules layer |
+| M4 Genie agent | Built and tested with a scripted model; live model runs pending |
+| M5 Guardrails in code | Done in the shared rules layer, plus Genie's confirmation gate |
 | M6 Evals | Not started |
+| G1 Streaming and tool trace | Done |
+| G3 Live order tracking | Done (server-sent events) |
 
 ## Run locally
 
@@ -24,6 +26,8 @@ pip install -r requirements.txt
 python -m pytest -q
 python -m uvicorn app.main:app --reload
 ```
+
+Copy `.env.example` to `.env` and set `LLM_PROVIDER` and `LLM_API_KEY` for Genie. Then open http://127.0.0.1:8000.
 
 The first start creates a local SQLite file and loads the dataset. Set `DATABASE_URL` (see `.env.example`) to use Postgres.
 
@@ -70,3 +74,4 @@ A vegetarian user trying to add a chicken dish in Inspector:
 |---|---|---|
 | 23 Dec | Claude | Read the brief and dataset, proposed the design, wrote the first version of the commerce API, rules and tests |
 | 23 Dec | Claude | Wrote the MCP server and its tests |
+| 23 Dec | Claude | Wrote Genie, its web page and tests with a scripted model |
