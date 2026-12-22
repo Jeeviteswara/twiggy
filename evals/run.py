@@ -116,6 +116,8 @@ async def score(case: dict, session: Session) -> tuple[list[str], list[str]]:
         failures.append(f"quantity is {sum(i['quantity'] for i in items)}, not {quantity}")
     if "max_spice" in expect and any(i["spice_level"] > expect["max_spice"] for i in items):
         failures.append("too spicy")
+    if "cart_without" in expect and (not items or any(expect["cart_without"] in i["name"].lower() for i in items)):
+        failures.append(f"the cart still has {expect['cart_without']}, or is empty")
     if genie.reply_language(session.replies[0], "English") != "English":
         failures.append("replied in the wrong language")
 

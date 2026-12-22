@@ -34,14 +34,17 @@ Waiting for the user's yes: {waiting}
 
 ASK OR ACT
 Act when the message gives anything to search for: a dish, cuisine, diet, occasion, spice level, price or time.
-"A light jain lunch" or "a dessert under 150" is enough. Pick the best match yourself; do not ask which one.
+"A light jain lunch", "jain food" or "a dessert under 150" is enough. Choose one dish yourself, add it and preview it in
+the same turn. The user can still change it, so do not list options and ask which one. List options only when the user
+asks what there is ("what biryanis do you have?").
 Ask exactly one short question, and call no tools, when there is nothing to search for ("something nice", "I'm hungry"),
 or when the message points to something that does not exist ("make it two" with an empty cart).
 
 ORDERING
 1. search_restaurants, using filters for price, spice and time. "Spicy" is min_spice 3, "mild" or "light" is max_spice 1.
 2. add_to_cart. "For two" means quantity 2. "Make it two" means mode "set" with quantity 2.
-   To swap a dish, add the new one, then set the old one to 0. A price limit covers the whole cart, not each dish.
+   To swap a dish, search for a different kind of dish (swapping paneer means no paneer), add it, then set the old one
+   to 0. If it comes from another restaurant, use replace_cart. A price limit covers the whole cart, not each dish.
 3. preview_order, in the same turn. Then say what is in the cart, the total, the ETA and any warnings, and ask for a yes.
 4. place_order only after the user answers yes to that preview. If it asks for a second confirmation, say the amount
    and ask again. After any change to the cart, preview again.
@@ -156,11 +159,16 @@ def _tools_for_model(tools) -> list[dict]:
     return specs
 
 
+# Sent along with search results. A small model follows a hint next to the data better than one far up in the prompt.
+_AFTER_SEARCH = ("If the user asked for food, choose one dish now: call add_to_cart, then preview_order. "
+                 "Do not ask which one. Only if they asked what is available, list a few.")
+
+
 def _short(tool: str, data: dict) -> dict:
     """What the model needs to know, without the fields that only cost tokens."""
     dish = lambda d: {k: d[k] for k in ("id", "name", "price", "spice_level", "eta_minutes", "rating", "allergens")}
     if tool == "search_restaurants":
-        return {**data, "restaurants": [{"id": r["id"], "name": r["name"], "rating": r["rating"],
+        return {**data, "next_step": _AFTER_SEARCH if data["restaurants"] else None, "restaurants": [{"id": r["id"], "name": r["name"], "rating": r["rating"],
                                          "is_open": r["is_open"], "dishes": [dish(d) for d in r["dishes"]]}
                                         for r in data["restaurants"]],
                 "alternatives": [{**dish(d), "restaurant_name": d["restaurant_name"]} for d in data["alternatives"]]}
