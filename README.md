@@ -8,7 +8,7 @@ Food ordering for AI assistants: a commerce API, an MCP server and Genie, a web 
 |---|---|
 | M1 Auth and profile | API done |
 | M2 Commerce API | Done |
-| M3 MCP server | Done, tested with the official Python client |
+| M3 MCP server | Done, tested with MCP Inspector and the official Python client |
 | M4 Genie agent | Not started |
 | M5 Guardrails in code | Done in the shared rules layer |
 | M6 Evals | Not started |
@@ -42,6 +42,10 @@ The server is at `/mcp` (Streamable HTTP). Every request needs the bearer token 
 
 **MCP Inspector:** run `npx @modelcontextprotocol/inspector`, choose *Streamable HTTP*, enter
 `http://127.0.0.1:8000/mcp`, and add the header `Authorization: Bearer <token>`.
+
+A vegetarian user trying to add a chicken dish in Inspector:
+
+![add_to_cart refused with DIET_BLOCKED](docs/inspector-diet-blocked.png)
 
 **Cursor** (`.cursor/mcp.json`):
 
