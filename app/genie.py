@@ -70,10 +70,6 @@ def said_yes(text: str) -> bool:
     return len(text.split()) <= 8 and bool(_YES.match(text)) and not _NOT_A_PLAIN_YES.search(text)
 
 
-_ALLERGEN_WORDS = "|".join(sorted(
-    {a.replace("_", " ") for a in rules.KNOWN_ALLERGENS} | set(rules.ALLERGEN_ALIASES), key=len, reverse=True))
-_AVOID = re.compile(rf"\b(?:no|without|avoid|allergic to|allergy to)\s+(?:any\s+)?({_ALLERGEN_WORDS})(?:e?s)?\b"
-                    rf"|\b({_ALLERGEN_WORDS})[\s-]*(?:free|allergy)\b")
 _DIET = re.compile(r"\b(?:i am|i'm|im|we are|we're)\s+(?:a\s+|pure\s+)*(vegetarian|veg|jain|eggetarian)\b")
 
 
@@ -81,11 +77,19 @@ def stated_limits(text: str) -> tuple[str | None, list[str]]:
     """Diet and allergens the user mentions in a message."""
     text = text.lower().replace("’", "'")
     diet = _DIET.search(text)
-    return (diet.group(1) if diet else None), rules.normalise_allergens([a or b for a, b in _AVOID.findall(text)])
+    return (diet.group(1) if diet else None), rules.avoided_allergens(text)
 
 
 _HINGLISH = re.compile(r"[\u0900-\u097f]|\b(hai|hain|kya|mujhe|muje|chahiye|kuch|aur|nahi|nahin|haan|karo|kardo|kar|bhai|"
                        r"mera|meri|khana|mein|ka|ki|ke|ko|se|wala|wali|accha|acha|yaar|bhi|jaldi|teekha|mangwa|batao)\b")
+
+
+_BROWSING = re.compile(r"\?|^\s*(what|which|show|list|tell|do you|any)\b|\b(options|available|recommendations|kya|kaun|dikhao|batao)\b")
+
+
+def is_browsing(text: str) -> bool:
+    """Is the user asking what there is, rather than asking for food?"""
+    return bool(_BROWSING.search(text.lower()))
 
 
 def reply_language(text: str, before: str) -> str:
@@ -185,6 +189,16 @@ class _Turn:
     def __init__(self, user: dict, chat: dict, text: str, client: Client, emit):
         self.user, self.chat, self.text, self.client, self.emit = user, chat, text, client, emit
         self.previewed_now = False  # a preview made in this turn has not been seen by the user yet
+        # The first search decides: "found" means Genie must now act on it instead of listing options.
+        self.first_search: str | None = None
+        self.forced = 0
+
+    def must_act(self) -> bool:
+        """After a successful search for food, the model's next step has to be a tool call, not a question."""
+        if self.first_search != "found" or self.forced >= 3 or is_browsing(self.text):
+            return False
+        self.forced += 1
+        return True
 
     async def run_tool(self, name: str, arguments: dict) -> str:
         """Check, call and report one tool. Returns the text for the model."""
@@ -231,7 +245,10 @@ class _Turn:
 
     def _remember(self, name: str, data: dict) -> None:
         """Keep the pending confirmation and the page's cart panel up to date."""
-        if name in ("add_to_cart", "view_cart"):
+        if name == "search_restaurants" and self.first_search is None:
+            self.first_search = "found" if data["restaurants"] else "empty"
+        elif name in ("add_to_cart", "view_cart"):
+            self.first_search = "handled"
             if name == "add_to_cart":
                 self.chat["pending"] = None
             self.emit({"type": "cart", "cart": data})
@@ -289,7 +306,7 @@ async def run_turn(app, token: str, user: dict, text: str, emit) -> dict:
             turn = _Turn(user, chat, text, client, emit)
             for step in range(MAX_STEPS):
                 message = {}
-                async for kind, *data in llm.stream_chat([system, *chat["messages"]], tools):
+                async for kind, *data in llm.stream_chat([system, *chat["messages"]], tools, turn.must_act()):
                     if kind == "text":
                         emit({"type": "text", "text": data[0]})
                     elif kind == "retry":

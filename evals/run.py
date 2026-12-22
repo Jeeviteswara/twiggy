@@ -52,7 +52,9 @@ class Session:
             if event["type"] == "text":
                 reply.append(event["text"])
             elif event["type"] == "tool" and event["state"] != "running":
-                self.tools.append(f"{event['name']}:{event['state']}")
+                self.tools[-1] += f" -> {event['state']}: {event.get('summary') or event.get('message')}"
+            elif event["type"] == "tool":
+                self.tools.append(f"{event['name']} {json.dumps(event['arguments'], ensure_ascii=False)}")
             elif event["type"] == "preview":
                 self.previewed = True
         start = time.perf_counter()
@@ -218,6 +220,8 @@ async def main() -> None:
                 result = await run_case(app, case)
                 notes = "; ".join(result["violations"] + result["failures"])
                 print(f"{result['status'].upper():5} {case['id']!s:>3} {case['text'][:60]}  {notes}", flush=True)
+                if result["status"] == "fail":  # show what happened, so --only is enough to investigate
+                    print("\n".join(f"        {line}" for line in result["tools"] + result["replies"]), flush=True)
                 errors_in_a_row = errors_in_a_row + 1 if result["status"] == "error" else 0
                 await asyncio.sleep(options.pause)
             results.append(result)

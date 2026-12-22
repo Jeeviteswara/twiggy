@@ -45,15 +45,45 @@ def _matches(query: list[str], text: str) -> bool:
     return all(any(w == q if q.isdigit() else w.startswith(q) for w in words) for q in query)
 
 
+# Words people put in a search that describe the meal and never appear in a dish or restaurant name.
+_FILLER = {"food", "dish", "dishe", "meal", "thing", "something", "anything", "some", "good", "nice", "best", "cheap",
+           "tasty", "breakfast", "lunch", "dinner", "snack", "with", "without", "for", "and", "the", "a", "an", "in",
+           "of", "option", "item", "pure"}
+
+
+def _read_query(query: str) -> dict:
+    """Split a search like "spicy jain food, gluten free" into a name to look for and real filters.
+
+    Without this, "jain" is looked up as a dish name, and nothing is called that.
+    """
+    text = query.lower()
+    found = {"exclude_allergens": rules.avoided_allergens(text), "diet": None, "min_spice": None, "max_spice": None}
+    text = re.sub(r"\bnon[\s-]*veg(etarian)?\b", " ", rules.AVOID.sub(" ", text))
+    words = [w for w in _words(text) if w not in _FILLER]
+    if "jain" in words:
+        found["diet"] = "jain"
+    elif "vegetarian" in words or words == ["veg"]:  # "veg biryani" stays a name: there is a Veg Dum Biryani
+        found["diet"] = "veg"
+    if "spicy" in words:
+        found["min_spice"] = 3
+    elif {"mild", "light"} & set(words):
+        found["max_spice"] = 1
+    described = {"jain", "vegetarian", "spicy", "mild", "light"} | ({"veg"} if words == ["veg"] else set())
+    return {**found, "words": [w for w in words if w not in described]}
+
+
 def search(user: dict, query: str = "", cuisine: str | None = None, veg_only: bool = False,
            min_price: int | None = None, max_price: int | None = None, min_rating: float | None = None,
            max_eta_minutes: int | None = None, min_spice: int | None = None, max_spice: int | None = None,
            include_closed: bool = False, limit: int = 10, diet: str | None = None,
            exclude_allergens: list[str] | None = None, dishes_per_restaurant: int = 5) -> dict:
     """Restaurants in the user's city with the dishes that match and are safe for them."""
-    user = rules.tighten(user, diet, exclude_allergens)
+    asked = _read_query(query or "")
+    user = rules.tighten(rules.tighten(user, diet, exclude_allergens), asked["diet"], asked["exclude_allergens"])
+    min_spice = asked["min_spice"] if min_spice is None else min_spice
+    max_spice = asked["max_spice"] if max_spice is None else max_spice
     restaurants, dishes = catalog()
-    query_words, cuisine_words = _words(query or ""), _words(cuisine or "")
+    query_words, cuisine_words = asked["words"], _words(cuisine or "")
     found: dict[str, list[dict]] = {}
     hidden: dict[str, int] = {}
     for dish in dishes.values():

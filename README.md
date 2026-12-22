@@ -11,7 +11,7 @@ Food ordering for AI assistants: a commerce API, an MCP server and Genie, a web 
 | M3 MCP server | Done, tested with MCP Inspector and the official Python client |
 | M4 Genie agent | Done, running on Gemini |
 | M5 Guardrails in code | Done in the shared rules layer, plus Genie's confirmation gate |
-| M6 Evals | Script done, results pending |
+| M6 Evals | Done: 43 of 45, no safety violations |
 | G1 Streaming and tool trace | Done |
 | G3 Live order tracking | Done (server-sent events) |
 
@@ -78,6 +78,29 @@ Runs all 40 sample intents plus 5 of our own (`evals/extra_cases.json`) end to e
 facts such as the cart, the orders and the tools called; no second model judges the answers. If a city does not have
 the dish asked for, saying so counts as correct. Use `--resume` to continue after a rate limit.
 
+### Results
+
+Model: `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as backup. Both runs on 23 Dec 2026.
+
+| Measure | Run 1 | Run 2 |
+|---|---|---|
+| Task success | 37 of 45 (82%) | 43 of 45 (96%) |
+| Cases with a constraint violation | 0 | 0 |
+| Average tool calls per case | 2.0 | 2.2 |
+| Time per message, median | 4.2s | 5.2s |
+| Time per message, slowest 5% from | 11.7s | 11.0s |
+| Cost per case at the paid rate | $0.0024 | $0.0026 |
+
+One pass in run 1 was wrong: Genie swapped Chilli Paneer for another Chilli Paneer, and the check did not notice. The
+real score was 36. The check was made stricter for run 2.
+
+**What failed and what changed.** Most run 1 failures were "jain food, gluten free": Genie listed options instead of
+choosing. A stronger prompt and forcing a tool call helped, but one case kept failing. The cause was in our search: it
+looked for a dish *named* "jain", found none and returned fallback suggestions. Describing words now become filters.
+
+**Still failing in run 2:** case 37 (searched one cuisine only, then said nothing fits) and X5 (swapped paneer for a
+milder paneer dish). Full answers for both runs are in `evals/history`.
+
 ## AI usage log
 
 | Date | Tool | Used for |
@@ -86,3 +109,4 @@ the dish asked for, saying so counts as correct. Use `--resume` to continue afte
 | 23 Dec | Claude | Wrote the MCP server and its tests |
 | 23 Dec | Claude | Wrote Genie, its web page and tests with a scripted model |
 | 23 Dec | Claude | Diagnosed the hanging model, fixed two bugs found by hand (wrong language, invented dish), wrote the eval script |
+| 23 Dec | Claude | Traced the "jain food" eval failures to the search treating "jain" as a dish name; fixed it with tests |

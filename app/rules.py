@@ -68,6 +68,17 @@ def normalise_allergens(values) -> list[str]:
     return sorted(result)
 
 
+_WORDS = "|".join(sorted(
+    {a.replace("_", " ") for a in KNOWN_ALLERGENS} | set(ALLERGEN_ALIASES), key=len, reverse=True))
+AVOID = re.compile(rf"\b(?:no|without|avoid|allergic to|allergy to)\s+(?:any\s+)?({_WORDS})(?:e?s)?\b"
+                   rf"|\b({_WORDS})[\s-]*(?:free|allergy)\b")
+
+
+def avoided_allergens(text: str) -> list[str]:
+    """Allergens a text says to avoid: "no peanuts", "gluten free", "allergic to soy"."""
+    return normalise_allergens([a or b for a, b in AVOID.findall(text.lower())])
+
+
 def dish_problem(profile: dict, dish: dict) -> TwiggyError | None:
     """The single answer to 'may this user eat this dish?'. None means yes."""
     name_words = re.findall(r"[a-z]+", dish["name"].lower())

@@ -111,6 +111,19 @@ def test_query_does_not_mix_dish_and_restaurant_words(login):
             assert all("Chicken Biryani" in d["name"] for d in r["dishes"])
 
 
+def test_describing_words_in_a_query_become_filters(login):
+    call = login(city="Pune")
+    dishes = lambda q: [d for r in call("GET", f"/api/restaurants?limit=20&q={q}").json()["restaurants"] for d in r["dishes"]]
+    for query in ("jain", "jain food", "Jain meal"):
+        assert dishes(query) and all(d["jain_friendly"] for d in dishes(query))
+    assert dishes("gluten free") and all("gluten" not in d["allergens"] for d in dishes("gluten free"))
+    assert dishes("vegetarian dinner without dairy")
+    assert all(d["veg_type"] == "veg" and "dairy" not in d["allergens"] for d in dishes("vegetarian dinner without dairy"))
+    assert dishes("spicy food") and all(d["spice_level"] >= 3 for d in dishes("spicy food"))
+    assert dishes("veg manchurian") and all("Manchurian" in d["name"] for d in dishes("veg manchurian"))
+    assert dishes("sushi") == [], "an unknown dish must stay not found"
+
+
 def test_eta_is_prep_plus_travel():
     here = {"lat": 12.9, "lng": 77.5}
     assert rules.eta_minutes(here, here, 15) == 15

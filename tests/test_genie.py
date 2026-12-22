@@ -19,7 +19,8 @@ def chat(http, monkeypatch):
         def say(text, *script):
             steps = iter(script)
 
-            async def fake_model(messages, tools):
+            async def fake_model(messages, tools, must_use_tool=False):
+                say.forced.append(must_use_tool)
                 step = next(steps)
                 if isinstance(step, str):
                     yield "text", step
@@ -34,6 +35,7 @@ def chat(http, monkeypatch):
             events = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]
             assert not [e for e in events if e["type"] == "error"], events
             return events
+        say.forced = []
         say.get = lambda path: http.get(path, headers=headers).json()
         return say
     return make
@@ -107,6 +109,18 @@ def test_said_yes(text, expected):
     ("I'm not vegetarian", None, []), ("egg fried rice please", None, [])])
 def test_stated_limits(text, diet, avoid):
     assert genie.stated_limits(text) == (diet, avoid)
+
+
+def test_genie_must_act_on_a_successful_search(chat):
+    found, nothing = ("search_restaurants", {"max_price": 300}), ("search_restaurants", {"query": "prawn curry"})
+    dish = ("add_to_cart", {"dish_id": dish_where()["id"]})
+    say = chat()
+    say("jain food", [found], [dish], [("preview_order", {})], "OK?")
+    assert say.forced == [False, True, False, False]
+    say.forced.clear()
+    say("what biryanis do you have?", [found], "A few.")
+    say("I want prawn curry", [nothing], [found], "None here, but there is dosa.")
+    assert not any(say.forced), "questions and refusals must stay free to answer in words"
 
 
 def test_reply_language():

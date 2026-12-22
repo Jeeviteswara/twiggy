@@ -11,7 +11,7 @@ RETRY_STATUSES = {429, 500, 502, 503, 504}
 ATTEMPTS = 4
 
 
-async def stream_chat(messages: list[dict], tools: list[dict], transport=None):
+async def stream_chat(messages: list[dict], tools: list[dict], must_use_tool: bool = False, transport=None):
     """Yields ("text", piece) while the model writes, then ("done", message, usage).
 
     If the provider is busy or silent, yields ("retry",) and tries again, moving to
@@ -22,6 +22,8 @@ async def stream_chat(messages: list[dict], tools: list[dict], transport=None):
     body = {"messages": messages, "stream": True, "stream_options": {"include_usage": True}, "temperature": 0.2}
     if tools:
         body["tools"] = tools
+        if must_use_tool:
+            body["tool_choice"] = "required"
     if config.LLM_REASONING_EFFORT != "default":
         body["reasoning_effort"] = config.LLM_REASONING_EFFORT
     headers = {"Authorization": f"Bearer {config.LLM_API_KEY}"}
