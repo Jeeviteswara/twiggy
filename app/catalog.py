@@ -91,14 +91,37 @@ def search(user: dict, query: str = "", cuisine: str | None = None, veg_only: bo
             # Lets the agent say "there is prawn curry, but you are allergic" honestly.
             "hidden_for_allergy": hidden.get("ALLERGEN_BLOCKED", 0),
             "hidden_for_diet": hidden.get("DIET_BLOCKED", 0),
-            "note": None if results else _nothing_found(user["city"], query, hidden)}
+            "note": None if results else _nothing_found(user["city"], query, hidden),
+            # Real dishes to offer instead, so an assistant has no reason to make one up.
+            "alternatives": [] if results else _alternatives(user, max_price, max_eta_minutes, cuisine, veg_only)}
+
+
+def _alternatives(user: dict, max_price: int | None, max_eta_minutes: int | None, cuisine: str | None,
+                  veg_only: bool) -> list[dict]:
+    """The best safe dishes within the same price and time, from the same cuisine if there are any."""
+    for wanted_cuisine in ([cuisine, None] if cuisine else [None]):
+        options = {}
+        for r in catalog()[0].values():
+            if r["city"] != user["city"] or not r["is_open"] or (
+                    wanted_cuisine and not _matches(_words(wanted_cuisine), r["cuisine"])):
+                continue
+            for dish in menu(user, r["id"])["dishes"]:
+                if (dish["can_order"] and (max_price is None or dish["price"] <= max_price)
+                        and (max_eta_minutes is None or dish["eta_minutes"] <= max_eta_minutes)
+                        and (not veg_only or dish["veg_type"] == "veg")):
+                    kind = dish["name"].split(" (")[0]  # one suggestion per dish, not three sizes of it
+                    if kind not in options or dish["rating"] > options[kind]["rating"]:
+                        options[kind] = {**dish, "restaurant_id": r["id"], "restaurant_name": r["name"]}
+        if options:
+            return sorted(options.values(), key=lambda d: -d["rating"])[:3]
+    return []
 
 
 def _nothing_found(city: str, query: str, hidden: dict) -> str:
     what = f"'{query}'" if query else "these filters"
     if hidden:
-        return f"Everything matching {what} in {city} breaks the user's allergies or diet. Say so and offer something else."
-    return f"Nothing in {city} matches {what}. Say so, then try a wider search. Do not make up a result."
+        return f"Everything matching {what} in {city} breaks the user's allergies or diet. Say so and offer one of the alternatives."
+    return f"Nothing in {city} matches {what}. Say so and offer one of the alternatives. Do not make up a result."
 
 
 def menu(user: dict, restaurant_id: str) -> dict:

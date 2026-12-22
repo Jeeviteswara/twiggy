@@ -58,12 +58,18 @@ class RestaurantMatch(Restaurant):
     dishes: list[Dish]
 
 
+class Alternative(Dish):
+    restaurant_id: str
+    restaurant_name: str
+
+
 class SearchResult(BaseModel):
     total: int
     restaurants: list[RestaurantMatch]
     hidden_for_allergy: int = Field(description="Matching dishes left out because of the user's allergies")
     hidden_for_diet: int = Field(description="Matching dishes left out because of the user's diet")
     note: str | None = Field(description="Why nothing was found, if nothing was")
+    alternatives: list[Alternative] = Field(description="If nothing was found: safe dishes to offer instead")
 
 
 class Menu(Restaurant):

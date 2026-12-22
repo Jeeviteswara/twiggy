@@ -109,6 +109,13 @@ def test_stated_limits(text, diet, avoid):
     assert genie.stated_limits(text) == (diet, avoid)
 
 
+def test_reply_language():
+    assert genie.reply_language("make it two", "English") == "English"
+    assert genie.reply_language("mujhe kuch teekha chahiye", "English") == "Hinglish"
+    assert genie.reply_language("yes", "Hinglish") == "Hinglish"
+    assert genie.reply_language("Something spicy under ₹300 in 30 minutes", "Hinglish") == "English"
+
+
 def test_model_stream_is_put_back_together(monkeypatch):
     monkeypatch.setattr(config, "LLM_API_KEY", "test")
     monkeypatch.setattr(asyncio, "sleep", lambda _s, _real=asyncio.sleep: _real(0))

@@ -9,9 +9,9 @@ Food ordering for AI assistants: a commerce API, an MCP server and Genie, a web 
 | M1 Auth and profile | Done |
 | M2 Commerce API | Done |
 | M3 MCP server | Done, tested with MCP Inspector and the official Python client |
-| M4 Genie agent | Built and tested with a scripted model; live model runs pending |
+| M4 Genie agent | Done, running on Gemini |
 | M5 Guardrails in code | Done in the shared rules layer, plus Genie's confirmation gate |
-| M6 Evals | Not started |
+| M6 Evals | Script done, results pending |
 | G1 Streaming and tool trace | Done |
 | G3 Live order tracking | Done (server-sent events) |
 
@@ -68,6 +68,16 @@ A vegetarian user trying to add a chicken dish in Inspector:
 | `track_order` | Order status, latest order by default |
 | `cancel_order` | Until the restaurant starts preparing |
 
+## Evals
+
+```
+python -m evals.run
+```
+
+Runs all 40 sample intents plus 5 of our own (`evals/extra_cases.json`) end to end with the real model. Scoring checks
+facts such as the cart, the orders and the tools called; no second model judges the answers. If a city does not have
+the dish asked for, saying so counts as correct. Use `--resume` to continue after a rate limit.
+
 ## AI usage log
 
 | Date | Tool | Used for |
@@ -75,3 +85,4 @@ A vegetarian user trying to add a chicken dish in Inspector:
 | 23 Dec | Claude | Read the brief and dataset, proposed the design, wrote the first version of the commerce API, rules and tests |
 | 23 Dec | Claude | Wrote the MCP server and its tests |
 | 23 Dec | Claude | Wrote Genie, its web page and tests with a scripted model |
+| 23 Dec | Claude | Diagnosed the hanging model, fixed two bugs found by hand (wrong language, invented dish), wrote the eval script |

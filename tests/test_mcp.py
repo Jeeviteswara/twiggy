@@ -134,4 +134,6 @@ def test_nothing_found_is_explained(url):
         assert found["total"] == 0 and "Do not make up" in found["note"]
         _, found = await call("search_restaurants", query="prawn curry")
         assert found["total"] == 0 and "allergies" in found["note"]
+        assert found["alternatives"] and all(
+            d["can_order"] and "shellfish" not in d["allergens"] for d in found["alternatives"])
     session(url, steps, city="Chennai", allergens=["shellfish"])
