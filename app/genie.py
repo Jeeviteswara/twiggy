@@ -271,6 +271,8 @@ async def run_turn(app, token: str, user: dict, text: str, emit) -> dict:
                 async for kind, *data in llm.stream_chat([system, *chat["messages"]], tools):
                     if kind == "text":
                         emit({"type": "text", "text": data[0]})
+                    elif kind == "retry":
+                        emit({"type": "waiting", "message": "The AI model is busy. Trying again"})
                     else:
                         message, usage = data
                         stats["input_tokens"] += usage.get("prompt_tokens") or 0

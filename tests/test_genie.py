@@ -120,16 +120,21 @@ def test_model_stream_is_put_back_together(monkeypatch):
         call(index=0, id="b", function={"name": "view_cart", "arguments": "{}"}),  # Gemini may repeat index 0
         {"choices": [], "usage": {"prompt_tokens": 5, "completion_tokens": 2}}]
     body = "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n"
-    attempts = []
+    monkeypatch.setattr(config, "LLM_MODELS", ["main", "backup"])
+    asked = []
 
-    def server(_request):
-        attempts.append(1)
-        return httpx2.Response(429) if len(attempts) == 1 else httpx2.Response(200, text=body)
+    def server(request):
+        asked.append(json.loads(request.content)["model"])
+        if len(asked) == 1:
+            raise httpx2.ReadTimeout("silent")
+        return httpx2.Response(503) if len(asked) == 2 else httpx2.Response(200, text=body)
 
     async def collect():
         return [e async for e in llm.stream_chat([], [], transport=httpx2.MockTransport(server))]
-    *_, (_, message, usage) = asyncio.run(collect())
-    assert len(attempts) == 2 and message["content"] == "Looking" and usage["prompt_tokens"] == 5
+    events = asyncio.run(collect())
+    assert events[:2] == [("retry",), ("retry",)] and asked == ["main", "backup", "main"]
+    _, message, usage = events[-1]
+    assert message["content"] == "Looking" and usage["prompt_tokens"] == 5
     first, second = message["tool_calls"]
     assert json.loads(first["function"]["arguments"]) == {"restaurant_id": "R001"} and first["extra_content"] == {"sig": 1}
     assert second["function"]["name"] == "view_cart"

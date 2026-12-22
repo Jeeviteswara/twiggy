@@ -157,6 +157,8 @@ async function send(text) {
   document.querySelectorAll("#bill .primary").forEach((b) => b.remove()); // an old "yes" must not be reused
   addMessage("user", text);
   let reply = null, trace = null, step = null;
+  const thinking = addToChat(make("ul", "trace"));
+  thinking.append(make("li", "running", "Thinking"));
 
   const on = {
     text(event) {
@@ -184,13 +186,23 @@ async function send(text) {
     },
     order(event) { follow(event.order); },
     error(event) { addToChat(make("div", "error", event.message)); },
+    waiting(event) { thinking.firstChild.textContent = event.message; },
     done() {},
   };
   try {
-    await listen(await request("POST", "/api/chat", { message: text }), (event) => on[event.type]?.(event));
+    await listen(await request("POST", "/api/chat", { message: text }), (event) => {
+      on[event.type]?.(event);
+      // Keep "Thinking" at the bottom until Genie starts writing.
+      if (event.type === "text" || event.type === "done") thinking.remove();
+      else {
+        if (event.type !== "waiting") thinking.firstChild.textContent = "Thinking";
+        addToChat(thinking);
+      }
+    });
   } catch (error) {
     on.error(error);
   }
+  thinking.remove();
   button.disabled = false;
   $("message").focus();
 }

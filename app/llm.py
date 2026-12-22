@@ -8,32 +8,49 @@ from . import config
 from .errors import TwiggyError
 
 RETRY_STATUSES = {429, 500, 502, 503, 504}
+ATTEMPTS = 4
 
 
 async def stream_chat(messages: list[dict], tools: list[dict], transport=None):
-    """Yields ("text", piece) while the model writes, then ("done", message, usage)."""
-    if not (config.LLM_API_KEY and config.LLM_BASE_URL and config.LLM_MODEL):
+    """Yields ("text", piece) while the model writes, then ("done", message, usage).
+
+    If the provider is busy or silent, yields ("retry",) and tries again, moving to
+    the next backup model each time.
+    """
+    if not (config.LLM_API_KEY and config.LLM_BASE_URL and config.LLM_MODELS):
         raise TwiggyError("LLM_NOT_CONFIGURED", "Genie has no model key yet. Set LLM_API_KEY in .env.", 503)
-    body = {"model": config.LLM_MODEL, "messages": messages, "tools": tools, "stream": True,
-            "stream_options": {"include_usage": True}, "temperature": 0.2}
+    body = {"messages": messages, "stream": True, "stream_options": {"include_usage": True}, "temperature": 0.2}
+    if tools:
+        body["tools"] = tools
+    if config.LLM_REASONING_EFFORT != "default":
+        body["reasoning_effort"] = config.LLM_REASONING_EFFORT
     headers = {"Authorization": f"Bearer {config.LLM_API_KEY}"}
-    async with httpx2.AsyncClient(timeout=60, transport=transport) as http:
-        for attempt in range(4):
-            async with http.stream("POST", f"{config.LLM_BASE_URL}/chat/completions",
-                                   json=body, headers=headers) as response:
-                if response.status_code == 200:
-                    async for event in _read(response):
-                        yield event
-                    return
-                detail = (await response.aread()).decode(errors="replace")[:500]
-                if response.status_code not in RETRY_STATUSES or attempt == 3:
-                    print(f"LLM error {response.status_code}: {detail}")
-                    busy = response.status_code == 429
-                    raise TwiggyError("LLM_BUSY" if busy else "LLM_FAILED",
-                                      "Genie is getting too many requests. Try again in a minute." if busy
-                                      else "Genie's model could not answer. Try again.", 503)
-                wait = _seconds(response.headers.get("retry-after")) or 2 ** (attempt + 1)
-            await asyncio.sleep(min(wait, 30))
+
+    async with httpx2.AsyncClient(timeout=config.LLM_TIMEOUT_SECONDS, transport=transport) as http:
+        for attempt in range(ATTEMPTS):
+            model = config.LLM_MODELS[attempt % len(config.LLM_MODELS)]
+            started, wait = False, 1
+            try:
+                async with http.stream("POST", f"{config.LLM_BASE_URL}/chat/completions",
+                                       json={"model": model, **body}, headers=headers) as response:
+                    if response.status_code == 200:
+                        async for event in _read(response):
+                            started = True
+                            yield event
+                        return
+                    problem = f"{response.status_code} {(await response.aread()).decode(errors='replace')[:500]}"
+                    can_retry = response.status_code in RETRY_STATUSES
+                    wait = _seconds(response.headers.get("retry-after")) or 2 ** attempt
+            except httpx2.TransportError as error:  # includes timeouts
+                problem = type(error).__name__
+                can_retry = not started  # half an answer is already on the screen, so don't start another
+            print(f"LLM problem with {model}: {problem}")
+            if not can_retry:
+                raise TwiggyError("LLM_FAILED", "Genie's AI model could not answer. Try again.", 503)
+            if attempt < ATTEMPTS - 1:
+                yield ("retry",)
+                await asyncio.sleep(min(wait, 30))
+    raise TwiggyError("LLM_BUSY", "The AI model is busy right now. Try again in a minute.", 503)
 
 
 def _seconds(value: str | None) -> float:
