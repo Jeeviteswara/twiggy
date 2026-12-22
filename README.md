@@ -8,7 +8,7 @@ Food ordering for AI assistants: a commerce API, an MCP server and Genie, a web 
 |---|---|
 | M1 Auth and profile | API done |
 | M2 Commerce API | Done |
-| M3 MCP server | Not started |
+| M3 MCP server | Done, tested with the official Python client |
 | M4 Genie agent | Not started |
 | M5 Guardrails in code | Done in the shared rules layer |
 | M6 Evals | Not started |
@@ -36,8 +36,33 @@ curl -X POST http://127.0.0.1:8000/api/eval/token -H "Content-Type: application/
 
 Send it as `Authorization: Bearer <token>`.
 
+## Connect an MCP client
+
+The server is at `/mcp` (Streamable HTTP). Every request needs the bearer token from above.
+
+**MCP Inspector:** run `npx @modelcontextprotocol/inspector`, choose *Streamable HTTP*, enter
+`http://127.0.0.1:8000/mcp`, and add the header `Authorization: Bearer <token>`.
+
+**Cursor** (`.cursor/mcp.json`):
+
+```json
+{"mcpServers": {"twiggy": {"url": "http://127.0.0.1:8000/mcp", "headers": {"Authorization": "Bearer <token>"}}}}
+```
+
+| Tool | What it does |
+|---|---|
+| `search_restaurants` | Filtered search in the user's city; unsafe dishes are left out and counted |
+| `get_menu` | Full menu, each dish marked with `can_order` |
+| `add_to_cart` | Add, set an exact quantity, or remove (set 0) |
+| `view_cart` | Current cart |
+| `preview_order` | Checks every rule and returns a `confirmation_id` |
+| `place_order` | Needs that id. Above ₹2,000 or the user's budget it returns a second id instead of ordering |
+| `track_order` | Order status, latest order by default |
+| `cancel_order` | Until the restaurant starts preparing |
+
 ## AI usage log
 
 | Date | Tool | Used for |
 |---|---|---|
 | 23 Dec | Claude | Read the brief and dataset, proposed the design, wrote the first version of the commerce API, rules and tests |
+| 23 Dec | Claude | Wrote the MCP server and its tests |

@@ -88,7 +88,15 @@ def search(user: dict, query: str = "", cuisine: str | None = None, veg_only: bo
     return {"total": len(results), "restaurants": results[:max(1, min(limit, 20))],
             # Lets the agent say "there is prawn curry, but you are allergic" honestly.
             "hidden_for_allergy": hidden.get("ALLERGEN_BLOCKED", 0),
-            "hidden_for_diet": hidden.get("DIET_BLOCKED", 0)}
+            "hidden_for_diet": hidden.get("DIET_BLOCKED", 0),
+            "note": None if results else _nothing_found(user["city"], query, hidden)}
+
+
+def _nothing_found(city: str, query: str, hidden: dict) -> str:
+    what = f"'{query}'" if query else "these filters"
+    if hidden:
+        return f"Everything matching {what} in {city} breaks the user's allergies or diet. Say so and offer something else."
+    return f"Nothing in {city} matches {what}. Say so, then try a wider search. Do not make up a result."
 
 
 def menu(user: dict, restaurant_id: str) -> dict:

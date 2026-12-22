@@ -4,11 +4,13 @@ from contextlib import asynccontextmanager
 
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
+from starlette.middleware import Middleware
+from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
-from starlette.routing import Route
+from starlette.routing import Mount, Route
 
-from . import catalog, db, orders, users
+from . import catalog, db, mcp_server, orders, users
 from .errors import TwiggyError
 
 
@@ -75,33 +77,47 @@ async def _on_error(_request, error: TwiggyError):
     return JSONResponse({"error": {"code": error.code, "message": error.message}}, error.status)
 
 
-@asynccontextmanager
-async def _lifespan(_app):
-    await run_in_threadpool(db.init)
-    yield
+API_ROUTES = [
+    Route("/api/health", public(lambda _: {"ok": True})),
+    Route("/api/eval/token", public(lambda b: {"token": users.create_eval_user(b)}), methods=["POST"]),
+    Route("/api/signup", public(lambda b: {"token": users.sign_up(b)}, 201), methods=["POST"]),
+    Route("/api/login", public(lambda b: {"token": users.log_in(b)}), methods=["POST"]),
+    Route("/api/profile", private(lambda u, b, r: u)),
+    Route("/api/profile", private(lambda u, b, r: users.update_profile(u, b)), methods=["PATCH"]),
+    Route("/api/restaurants", private(_search)),
+    Route("/api/restaurants/{id}/menu", private(lambda u, b, r: catalog.menu(u, r.path_params["id"]))),
+    Route("/api/cart", private(lambda u, b, r: orders.view_cart(u))),
+    Route("/api/cart", private(lambda u, b, r: orders.clear_cart(u)), methods=["DELETE"]),
+    Route("/api/cart/items", private(_add), methods=["POST"]),
+    Route("/api/orders/preview", private(lambda u, b, r: orders.preview_order(u)), methods=["POST"]),
+    Route("/api/orders", private(lambda u, b, r: orders.list_orders(u))),
+    Route("/api/orders", private(lambda u, b, r: orders.place_order(u, b.get("confirmation_id", ""))),
+          methods=["POST"]),
+    Route("/api/orders/{id}", private(lambda u, b, r: orders.track_order(u, r.path_params["id"]))),
+    Route("/api/orders/{id}/cancel", private(lambda u, b, r: orders.cancel_order(u, r.path_params["id"])),
+          methods=["POST"]),
+]
 
 
-app = Starlette(
-    lifespan=_lifespan,
-    exception_handlers={TwiggyError: _on_error},
-    routes=[
-        Route("/api/health", public(lambda _: {"ok": True})),
-        Route("/api/eval/token", public(lambda b: {"token": users.create_eval_user(b)}), methods=["POST"]),
-        Route("/api/signup", public(lambda b: {"token": users.sign_up(b)}, 201), methods=["POST"]),
-        Route("/api/login", public(lambda b: {"token": users.log_in(b)}), methods=["POST"]),
-        Route("/api/profile", private(lambda u, b, r: u)),
-        Route("/api/profile", private(lambda u, b, r: users.update_profile(u, b)), methods=["PATCH"]),
-        Route("/api/restaurants", private(_search)),
-        Route("/api/restaurants/{id}/menu", private(lambda u, b, r: catalog.menu(u, r.path_params["id"]))),
-        Route("/api/cart", private(lambda u, b, r: orders.view_cart(u))),
-        Route("/api/cart", private(lambda u, b, r: orders.clear_cart(u)), methods=["DELETE"]),
-        Route("/api/cart/items", private(_add), methods=["POST"]),
-        Route("/api/orders/preview", private(lambda u, b, r: orders.preview_order(u)), methods=["POST"]),
-        Route("/api/orders", private(lambda u, b, r: orders.list_orders(u))),
-        Route("/api/orders", private(lambda u, b, r: orders.place_order(u, b.get("confirmation_id", ""))),
-              methods=["POST"]),
-        Route("/api/orders/{id}", private(lambda u, b, r: orders.track_order(u, r.path_params["id"]))),
-        Route("/api/orders/{id}/cancel", private(lambda u, b, r: orders.cancel_order(u, r.path_params["id"])),
-              methods=["POST"]),
-    ],
-)
+def create_app() -> Starlette:
+    server = mcp_server.build()
+    mcp_app = mcp_server.http_app(server)
+
+    @asynccontextmanager
+    async def lifespan(_app):
+        await run_in_threadpool(db.init)
+        async with server.session_manager.run():
+            yield
+
+    return Starlette(
+        lifespan=lifespan,
+        exception_handlers={TwiggyError: _on_error},
+        # Any origin is fine: we use bearer tokens, never cookies, so another site can't act as the user.
+        middleware=[Middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
+                               expose_headers=["Mcp-Session-Id", "WWW-Authenticate"])],
+        # The MCP app serves /mcp itself. It goes last because a mount at "/" matches everything.
+        routes=[*API_ROUTES, Mount("/", app=mcp_app)],
+    )
+
+
+app = create_app()
