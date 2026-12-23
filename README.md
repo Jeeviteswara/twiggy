@@ -2,6 +2,11 @@
 
 Food ordering for AI assistants: a commerce API, an MCP server and Genie, a web agent, sharing one set of safety rules.
 
+**Live:** https://twiggy-plum.vercel.app (MCP server: `https://twiggy-plum.vercel.app/mcp`)
+
+Click **Try it without an account** for a ready-made guest: vegetarian, peanut allergy, ₹500 budget, Bengaluru. You can
+also create an account with your own diet, allergies and address. See [ARCHITECTURE.md](ARCHITECTURE.md) for how it works.
+
 ## Status
 
 | Part | State |
@@ -11,6 +16,7 @@ Food ordering for AI assistants: a commerce API, an MCP server and Genie, a web 
 | M3 MCP server | Done, tested with MCP Inspector and the official Python client |
 | M4 Genie agent | Done, running on Gemini |
 | M5 Guardrails in code | Done in the shared rules layer, plus Genie's confirmation gate |
+| Deployment | Live on Vercel (Singapore) with Neon Postgres |
 | M6 Evals | Done: 45 of 45, no safety violations |
 | G1 Streaming and tool trace | Done |
 | G3 Live order tracking | Done (server-sent events) |
@@ -38,7 +44,12 @@ curl -X POST http://127.0.0.1:8000/api/eval/token -H "Content-Type: application/
   -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
 ```
 
-Send it as `Authorization: Bearer <token>`.
+Send it as `Authorization: Bearer <token>`. For the live server, use `https://twiggy-plum.vercel.app` in place of
+`http://127.0.0.1:8000`, here and below. In PowerShell:
+
+```
+(Invoke-RestMethod -Method Post -Uri https://twiggy-plum.vercel.app/api/eval/token -Body '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}').token
+```
 
 ## Connect an MCP client
 
@@ -67,6 +78,21 @@ A vegetarian user trying to add a chicken dish in Inspector:
 | `place_order` | Needs that id. Above ₹2,000 or the user's budget it returns a second id instead of ordering |
 | `track_order` | Order status, latest order by default |
 | `cancel_order` | Until the restaurant starts preparing |
+
+## Tests
+
+```
+python -m pytest -q                                   # SQLite, no model needed
+TWIGGY_URL=https://twiggy-plum.vercel.app python -m pytest -q tests/test_mcp.py   # the deployed MCP server
+TEST_POSTGRES=1 python -m pytest -q                   # the database in DATABASE_URL
+```
+
+In PowerShell, set the variable first: `$env:TWIGGY_URL="https://twiggy-plum.vercel.app"`.
+
+## Deploy
+
+Import the repo in Vercel and set `DATABASE_URL` (Neon, pooled connection string), `LLM_PROVIDER` and `LLM_API_KEY`.
+The first start creates the tables and loads the dataset. `python -m scripts.check_database` tests the connection.
 
 ## Evals
 

@@ -1,5 +1,9 @@
-"""Connects the official MCP client to a real running server, as Claude or Cursor would."""
+"""Connects the official MCP client to a real running server, as Claude or Cursor would.
+
+Set TWIGGY_URL to test a deployed copy instead of starting one here.
+"""
 import asyncio
+import os
 import socket
 import threading
 import time
@@ -10,6 +14,7 @@ import uvicorn
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 
+from app import db
 from app.main import create_app
 from tests.test_commerce import dish_where
 
@@ -19,6 +24,10 @@ TOOLS = {"search_restaurants", "get_menu", "add_to_cart", "view_cart", "preview_
 
 @pytest.fixture(scope="module")
 def url():
+    if deployed := os.environ.get("TWIGGY_URL"):
+        db.init()  # the tests look up dish ids in a local copy of the dataset
+        yield deployed.rstrip("/")
+        return
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
@@ -37,10 +46,11 @@ def url():
 def session(url, steps, **profile):
     """Run `await steps(call, client)` as a new user. call(tool, **args) -> (is_error, data or text)."""
     body = {"diet": "nonveg", "allergens": [], "city": "Bengaluru", **profile}
-    token = httpx2.post(f"{url}/api/eval/token", json=body, trust_env=False).json()["token"]
+    token = httpx2.post(f"{url}/api/eval/token", json=body, trust_env=False, timeout=60).json()["token"]
 
     async def main():
-        async with httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"}, trust_env=False) as http:
+        async with httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"}, trust_env=False,
+                                      timeout=60) as http:
             async with Client(streamable_http_client(f"{url}/mcp", http_client=http)) as client:
                 async def call(tool, **arguments):
                     result = await client.call_tool(tool, arguments)
@@ -61,7 +71,8 @@ def test_tools_have_typed_schemas(url):
 def test_bad_token_is_rejected(url):
     request = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
     for headers in ({}, {"Authorization": "Bearer nope"}):
-        assert httpx2.post(f"{url}/mcp", json=request, headers=headers, trust_env=False).status_code == 401
+        assert httpx2.post(f"{url}/mcp", json=request, headers=headers, trust_env=False,
+                           timeout=60).status_code == 401
 
 
 def test_full_order(url):
