@@ -11,6 +11,10 @@ RETRY_STATUSES = {429, 500, 502, 503, 504}
 ATTEMPTS = 4
 
 
+class _Interrupted(Exception):
+    """The provider reported an error inside a stream that had started with status 200."""
+
+
 async def stream_chat(messages: list[dict], tools: list[dict], must_use_tool: bool = False, transport=None):
     """Yields ("text", piece) while the model writes, then ("done", message, usage).
 
@@ -43,8 +47,8 @@ async def stream_chat(messages: list[dict], tools: list[dict], must_use_tool: bo
                     problem = f"{response.status_code} {(await response.aread()).decode(errors='replace')[:500]}"
                     can_retry = response.status_code in RETRY_STATUSES
                     wait = _seconds(response.headers.get("retry-after")) or 2 ** attempt
-            except httpx2.TransportError as error:  # includes timeouts
-                problem = type(error).__name__
+            except (httpx2.TransportError, _Interrupted) as error:  # includes timeouts
+                problem = f"{type(error).__name__} {error}"
                 can_retry = not started  # half an answer is already on the screen, so don't start another
             print(f"LLM problem with {model}: {problem}")
             if not can_retry:
@@ -63,13 +67,21 @@ def _seconds(value: str | None) -> float:
 
 
 async def _read(response):
-    text, calls, usage = "", [], {}
+    text, calls, usage, finish = "", [], {}, None
     async for line in response.aiter_lines():
         if not line.startswith("data:") or line[5:].strip() == "[DONE]":
             continue
         chunk = json.loads(line[5:])
+        if isinstance(chunk, list):
+            chunk = chunk[0] if chunk else {}
+        if chunk.get("error"):
+            if not text and not calls:
+                raise _Interrupted(str(chunk["error"])[:300])
+            finish = f"error: {str(chunk['error'])[:300]}"
+            break
         usage = chunk.get("usage") or usage
         for choice in chunk.get("choices") or []:
+            finish = choice.get("finish_reason") or finish
             delta = choice.get("delta") or {}
             if delta.get("content"):
                 text += delta["content"]
@@ -81,7 +93,7 @@ async def _read(response):
         for call in calls:
             call.pop("index", None)
         message["tool_calls"] = calls
-    yield "done", message, usage
+    yield "done", message, {**usage, "finish_reason": finish}
 
 
 def _merge(calls: list[dict], piece: dict) -> None:

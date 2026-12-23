@@ -72,7 +72,8 @@ of it by text in a menu. Without a valid id there is no code path that creates a
 
 The server cannot know whether a person said yes; only the chat can. So Genie also checks in code that:
 
-- the preview was shown in an earlier message, and the new message is a plain yes ("yes but make it two" is not);
+- the last thing Genie showed was the preview, and the new message is a plain yes ("yes but make it two" is not). Then
+  placing the order is the only tool the model is given, so a yes is never ignored either;
 - limits typed in the chat ("no peanuts") hold for the whole chat, even if they are not in the profile.
 
 The model never sees a confirmation id. Genie fills it in.

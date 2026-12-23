@@ -21,6 +21,7 @@ def chat(http, monkeypatch):
 
             async def fake_model(messages, tools, must_use_tool=False):
                 say.forced.append(must_use_tool)
+                say.offered.append({t["function"]["name"] for t in tools})
                 step = next(steps)
                 if isinstance(step, str):
                     yield "text", step
@@ -35,7 +36,7 @@ def chat(http, monkeypatch):
             events = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]
             assert not [e for e in events if e["type"] == "error"], events
             return events
-        say.forced = []
+        say.forced, say.offered = [], []
         say.get = lambda path: http.get(path, headers=headers).json()
         return say
     return make
@@ -60,6 +61,8 @@ def test_order_only_after_yes_in_a_later_message(chat):
     assert "not a plain yes" in refusals(events)[0]
     assert say.get("/api/orders") == []
 
+    # That yes would answer "what else", not the preview, so it must be shown again first.
+    assert refusals(say("yes please", [("place_order", {})], [("preview_order", {})], "This one?"))
     assert "order" in kinds(say("yes please", [("place_order", {})], "Placed!"))
     assert refusals(say("yes", [("place_order", {})], "Nothing to place."))
     assert len(say.get("/api/orders")) == 1
@@ -126,8 +129,25 @@ def test_genie_must_act_on_a_successful_search(chat):
 def test_empty_search_never_ends_in_a_dead_end(chat):
     text = lambda events: "".join(e["text"] for e in events if e["type"] == "text")
     say, search = chat(diet="veg", allergens=["soy"], city="Hyderabad"), [("search_restaurants", {"cuisine": "Chinese"})]
-    assert "Would you like" in text(say("chinese food", search, "No Chinese restaurants match"))
+    assert "Would you like" in text(say("chinese food", search, "No Chinese restaurants match."))
     assert text(say("chinese food", search, "None here. Dosa instead?")) == "None here. Dosa instead?"
+
+
+def test_plain_yes_can_only_place_the_order(chat):
+    say = chat()
+    say("a dosa", [("add_to_cart", {"dish_id": dish_where()["id"]}), ("preview_order", {})], "OK?")
+    say.offered.clear(), say.forced.clear()
+    say("yes", [("place_order", {})], "Placed.")
+    assert say.offered[0] == {"place_order"} and say.forced[0] is True and len(say.offered[1]) == 8
+
+
+def test_cut_off_reply_is_written_again(chat):
+    say, search = chat(diet="veg", city="Hyderabad"), [("search_restaurants", {"cuisine": "Chinese"})]
+    events = say("chinese food", search, "There is no open", "No Chinese here. Dosa instead?")
+    assert [e["type"] for e in events if e["type"] in ("text", "restart")] == ["text", "restart", "text"]
+    assert say.get("/api/chat")[-1]["text"] == "No Chinese here. Dosa instead?"
+    say("chinese food", search, "There is", "There is", "There is")
+    assert say.get("/api/chat")[-1]["text"].startswith("I couldn't find a match for that. Would you like")
 
 
 def test_reply_language():

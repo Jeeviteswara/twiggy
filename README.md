@@ -110,3 +110,4 @@ it did not cover) and X5 (swapped paneer for a milder paneer dish; the search ca
 | 23 Dec | Claude | Wrote Genie, its web page and tests with a scripted model |
 | 23 Dec | Claude | Diagnosed the hanging model, fixed two bugs found by hand (wrong language, invented dish), wrote the eval script |
 | 23 Dec | Claude | Traced the "jain food" eval failures to the search treating "jain" as a dish name; fixed it with tests |
+| 23 Dec | Claude | Read every eval answer; found replies cut off in mid-sentence that had been scored as passes, and a yes that did not order |

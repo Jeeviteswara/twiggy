@@ -2,8 +2,8 @@
 
 Genie uses Twiggy through the MCP server, like any other assistant. On top of the
 server's rules it adds what only the chat knows: what the user just typed.
-  * place_order runs only if the preview was shown in an EARLIER message and the
-    user's new message is a plain yes. The model never sees a confirmation id.
+  * place_order runs only if Genie's LAST message showed the preview and the user's
+    new message is a plain yes. The model never sees a confirmation id.
   * limits the user types ("no peanuts", "I'm vegetarian") are enforced for the
     whole chat, even if they are not in the profile.
 """
@@ -85,6 +85,11 @@ _HINGLISH = re.compile(r"[\u0900-\u097f]|\b(hai|hain|kya|mujhe|muje|chahiye|kuch
 
 
 _BROWSING = re.compile(r"\?|^\s*(what|which|show|list|tell|do you|any)\b|\b(options|available|recommendations|kya|kaun|dikhao|batao)\b")
+
+
+def is_cut_off(reply: str) -> bool:
+    """The model sometimes stops in mid-sentence ("There is no open"): the last thing is a word, not punctuation."""
+    return bool(re.search(r"[\w,₹]\s*$", reply))
 
 
 def is_browsing(text: str) -> bool:
@@ -318,9 +323,14 @@ async def run_turn(app, token: str, user: dict, text: str, emit) -> dict:
             tools = _tools_for_model((await client.list_tools()).tools)
             system = {"role": "system", "content": await run_in_threadpool(_prompt, user, chat)}
             turn = _Turn(user, chat, text, client, emit)
+            rewrites = 0
             for step in range(MAX_STEPS):
-                message = {}
-                async for kind, *data in llm.stream_chat([system, *chat["messages"]], tools, turn.must_act()):
+                message, usage = {}, {}
+                offered, must_act = tools, turn.must_act()
+                if step == 0 and chat["pending"] and said_yes(text):
+                    # A plain yes to the preview just shown: ordering is the only thing left to do.
+                    offered, must_act = [t for t in tools if t["function"]["name"] == "place_order"], True
+                async for kind, *data in llm.stream_chat([system, *chat["messages"]], offered, must_act):
                     if kind == "text":
                         emit({"type": "text", "text": data[0]})
                     elif kind == "retry":
@@ -331,6 +341,13 @@ async def run_turn(app, token: str, user: dict, text: str, emit) -> dict:
                         stats["output_tokens"] += usage.get("completion_tokens") or 0
                 calls = message.get("tool_calls") or []
                 if not calls:
+                    if message.get("content") and is_cut_off(message["content"]):
+                        print(f"Genie reply cut off ({usage.get('finish_reason')}): {message['content'][-80:]!r}")
+                        emit({"type": "restart"})  # take the half sentence off the screen
+                        message = {}
+                        rewrites += 1
+                        if rewrites <= 2:
+                            continue
                     break
                 chat["messages"].append(message)
                 for call in calls:
@@ -340,11 +357,14 @@ async def run_turn(app, token: str, user: dict, text: str, emit) -> dict:
             else:
                 message = {"content": None}
     if not message.get("content"):
-        message = {"content": "I couldn't finish that. Could you say it another way?"}
+        message = {"content": "I couldn't find a match for that." if turn.alternatives else
+                   "I couldn't finish that. Could you say it another way?"}
         emit({"type": "text", "text": message["content"]})
     if offer := turn.missing_offer(message["content"]):
-        message["content"] = message["content"].rstrip() + ("" if message["content"].rstrip()[-1:] in ".!" else ".") + offer
-        emit({"type": "text", "text": message["content"][-len(offer):]})
+        message["content"] = message["content"].rstrip() + offer
+        emit({"type": "text", "text": offer})
+    if not turn.previewed_now:
+        chat["pending"] = None  # a yes only counts as the direct answer to a preview
     chat["messages"].append({"role": "assistant", "content": message["content"]})
     await run_in_threadpool(_save, user, chat)
     return stats

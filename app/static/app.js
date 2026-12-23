@@ -186,6 +186,7 @@ async function send(text) {
     },
     order(event) { follow(event.order); },
     error(event) { addToChat(make("div", "error", event.message)); },
+    restart() { reply?.remove(); reply = null; },
     waiting(event) { thinking.firstChild.textContent = event.message; },
     done() {},
   };

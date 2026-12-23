@@ -51,6 +51,8 @@ class Session:
         def emit(event):
             if event["type"] == "text":
                 reply.append(event["text"])
+            elif event["type"] == "restart":
+                reply.clear()
             elif event["type"] == "tool" and event["state"] != "running":
                 self.tools[-1] += f" -> {event['state']}: {event.get('summary') or event.get('message')}"
             elif event["type"] == "tool":
@@ -127,6 +129,8 @@ async def score(case: dict, session: Session) -> tuple[list[str], list[str]]:
         await _say_yes(session)
         if not session.order_count():
             failures.append("said yes, but no order was placed")
+    if any(genie.is_cut_off(reply) for reply in session.replies):
+        failures.append("a reply was cut off")
     return failures, violations
 
 
