@@ -59,6 +59,17 @@ class Database:
     def many(self, sql: str, rows) -> None:
         self.conn.cursor().executemany(sql.replace("?", "%s") if self.postgres else sql, rows)
 
+    def lock_user(self, user_id: str) -> None:
+        """Make other requests that lock the same user wait until this transaction ends.
+
+        Assistants send tool calls in parallel. Without this, two of them can read the same
+        cart and overwrite each other's change.
+        """
+        if self.postgres:
+            self.run("SELECT id FROM users WHERE id = ? FOR UPDATE", (user_id,))
+        else:
+            self.run("BEGIN IMMEDIATE")  # SQLite can only lock the whole database
+
     def one(self, sql: str, params=()) -> dict | None:
         row = self.run(sql, params).fetchone()
         return dict(row) if row else None

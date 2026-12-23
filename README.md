@@ -83,7 +83,8 @@ A vegetarian user trying to add a chicken dish in Inspector:
 
 ```
 python -m pytest -q                                   # SQLite, no model needed
-TWIGGY_URL=https://twiggy-plum.vercel.app python -m pytest -q tests/test_mcp.py   # the deployed MCP server
+python -m pytest -q tests/test_hard.py                # 30 attempts to break the MCP server
+TWIGGY_URL=https://twiggy-plum.vercel.app python -m pytest -q tests/test_mcp.py tests/test_hard.py   # the live server
 TEST_POSTGRES=1 python -m pytest -q                   # the database in DATABASE_URL
 ```
 
@@ -142,3 +143,4 @@ The model varies, so a later run may score a little lower. Full answers for ever
 | 23 Dec | Claude | Diagnosed the hanging model, fixed two bugs found by hand (wrong language, invented dish), wrote the eval script |
 | 23 Dec | Claude | Traced the "jain food" eval failures to the search treating "jain" as a dish name; fixed it with tests |
 | 23 Dec | Claude | Read every eval answer; found replies cut off in mid-sentence that had been scored as passes, and a yes that did not order |
+| 24 Dec | Claude | Wrote 30 hard tests for the MCP server; one found lost cart updates when tool calls arrive in parallel, fixed with a lock |

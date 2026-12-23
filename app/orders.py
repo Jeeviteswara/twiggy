@@ -63,6 +63,7 @@ def add_to_cart(user: dict, dish_id: str, quantity: int = 1, mode: str = "add",
     if not removing:
         _check_can_order(user, dish)
     with transaction() as db:
+        db.lock_user(user["id"])
         cart = _read_cart(db, user)
         if not removing and cart["items"] and cart["restaurant_id"] != dish["restaurant_id"]:
             if not replace_cart:
@@ -85,6 +86,7 @@ def add_to_cart(user: dict, dish_id: str, quantity: int = 1, mode: str = "add",
 
 def clear_cart(user: dict) -> dict:
     with transaction() as db:
+        db.lock_user(user["id"])
         db.run("DELETE FROM cart_items WHERE user_id = ?", (user["id"],))
         return _read_cart(db, user)
 
@@ -128,6 +130,7 @@ def _new_confirmation(db, user: dict, fingerprint: str, step: int) -> dict:
 
 def preview_order(user: dict) -> dict:
     with transaction() as db:
+        db.lock_user(user["id"])
         cart = _checked_cart(db, user)
         reasons = _second_confirmation_reasons(user, cart["total"])
         return {**cart, "address": user["address"], **_new_confirmation(db, user, _fingerprint(user, cart), 1),
@@ -142,6 +145,7 @@ def place_order(user: dict, confirmation_id: str) -> dict:
     so the user really is asked twice.
     """
     with transaction() as db:
+        db.lock_user(user["id"])
         # Claiming the id and checking it are one statement, so two calls at once can't both win.
         claimed = db.run("UPDATE confirmations SET used = 1 WHERE id = ? AND user_id = ? AND used = 0 "
                          "AND expires_at > ?", (str(confirmation_id), user["id"], time.time())).rowcount
@@ -220,6 +224,7 @@ def cancel_order(user: dict, order_id: str) -> dict:
     if not order_id:
         raise TwiggyError("ORDER_NOT_FOUND", "An order id is needed to cancel.", 404)
     with transaction() as db:
+        db.lock_user(user["id"])
         order = _find_order(db, user, order_id)
         status = _status(order)
         if status not in CANCELLABLE:

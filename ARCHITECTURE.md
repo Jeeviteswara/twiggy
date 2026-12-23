@@ -68,6 +68,9 @@ erDiagram
 **Why the id lives in code.** A prompt can only ask the model to wait for a yes. The model can forget, or be talked out
 of it by text in a menu. Without a valid id there is no code path that creates an order.
 
+Assistants send tool calls in parallel, so every change to a cart or order first locks that user's row. Without the lock,
+five adds at the same instant were counted as fewer than five.
+
 ## What Genie adds
 
 The server cannot know whether a person said yes; only the chat can. So Genie also checks in code that:
