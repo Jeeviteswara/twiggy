@@ -11,7 +11,7 @@ Food ordering for AI assistants: a commerce API, an MCP server and Genie, a web 
 | M3 MCP server | Done, tested with MCP Inspector and the official Python client |
 | M4 Genie agent | Done, running on Gemini |
 | M5 Guardrails in code | Done in the shared rules layer, plus Genie's confirmation gate |
-| M6 Evals | Done: 43 of 45, no safety violations |
+| M6 Evals | Done: 45 of 45, no safety violations |
 | G1 Streaming and tool trace | Done |
 | G3 Live order tracking | Done (server-sent events) |
 
@@ -80,26 +80,31 @@ the dish asked for, saying so counts as correct. Use `--resume` to continue afte
 
 ### Results
 
-Model: `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as backup. Both runs on 23 Dec 2026.
+Model: `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as backup. All runs on 23 Dec 2026.
 
-| Measure | Run 1 | Run 2 |
-|---|---|---|
-| Task success | 37 of 45 (82%) | 43 of 45 (96%) |
-| Cases with a constraint violation | 0 | 0 |
-| Average tool calls per case | 2.0 | 2.2 |
-| Time per message, median | 4.2s | 5.2s |
-| Time per message, slowest 5% from | 11.7s | 11.0s |
-| Cost per case at the paid rate | $0.0024 | $0.0026 |
+| Measure | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 |
+|---|---|---|---|---|---|
+| Passed, as scored by the script | 37 of 45 | 43 of 45 | 44 of 45 | 44 of 45 | **45 of 45** |
+| Passed, after reading every answer | 36 | 43 | 43 | 42 | **45** |
+| Cases with a constraint violation | 0 | 0 | 0 | 0 | 0 |
+| Average tool calls per case | 2.0 | 2.2 | 2.4 | 2.3 | 2.3 |
+| Time per message, median | 4.2s | 5.2s | 7.3s | 8.1s | 10.1s |
+| Time per message, slowest 5% from | 11.7s | 11.0s | 17.0s | 18.5s | 26.9s |
+| Cost per case at the paid rate | $0.0024 | $0.0026 | $0.0028 | $0.0026 | $0.0026 |
 
-One pass in run 1 was wrong: Genie swapped Chilli Paneer for another Chilli Paneer, and the check did not notice. The
-real score was 36. The check was made stricter for run 2.
+The model varies, so a later run may score a little lower. Full answers for every run are in `evals/history`.
 
-**What failed and what changed.** Most run 1 failures were "jain food, gluten free": Genie listed options instead of
-choosing. A stronger prompt and forcing a tool call helped, but one case kept failing. The cause was in our search: it
-looked for a dish *named* "jain", found none and returned fallback suggestions. Describing words now become filters.
+**What failed and what changed**
 
-**Failed in run 2, changed since:** case 37 (searched one cuisine only, then said nothing fits; the search now says what
-it did not cover) and X5 (swapped paneer for a milder paneer dish; the search can now leave words out). Full answers for both runs are in `evals/history`.
+- **"Jain food" found nothing (run 1).** Genie listed options instead of choosing. A stronger prompt and forcing a tool
+  call helped, but one case kept failing. The cause was our search: it looked for a dish *named* "jain". Describing
+  words now become filters.
+- **"Nothing in Bengaluru fits" (run 2).** Genie had searched one cuisine only. The search now says what it did not cover.
+- **A dead end (run 3).** After an empty search Genie offered nothing. Code now adds a real alternative.
+- **An ignored yes (run 4).** Genie asked again instead of ordering. After a plain yes to a preview, placing the order is
+  now the only tool the model gets.
+- **Checks that were too easy.** Reading the answers showed passes that should have failed: a paneer dish swapped for
+  the same dish (run 1), and replies cut off in mid-sentence (runs 3 and 4). Both are now checked.
 
 ## AI usage log
 

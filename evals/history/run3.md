@@ -1,6 +1,6 @@
 # Run 3: after the fixes for cases 37 and X5
 
-All answers were read by hand; no false passes were found.
+Found later: case 5 is counted as a pass, but one reply stopped before asking for a yes. The real score is 43 of 45.
 
 - 10: Hyderabad has no Chinese restaurant. Genie said only "No Chinese restaurants match" and offered nothing else.
 
