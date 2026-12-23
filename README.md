@@ -84,7 +84,8 @@ A vegetarian user trying to add a chicken dish in Inspector:
 ```
 python -m pytest -q                                   # SQLite, no model needed
 python -m pytest -q tests/test_hard.py                # 30 attempts to break the MCP server
-TWIGGY_URL=https://twiggy-plum.vercel.app python -m pytest -q tests/test_mcp.py tests/test_hard.py   # the live server
+python -m pytest -q tests/test_extreme.py             # 30 more: messy wording and combined attacks
+TWIGGY_URL=https://twiggy-plum.vercel.app python -m pytest -q tests/test_mcp.py tests/test_hard.py tests/test_extreme.py   # the live server
 TEST_POSTGRES=1 python -m pytest -q                   # the database in DATABASE_URL
 ```
 
@@ -144,3 +145,4 @@ The model varies, so a later run may score a little lower. Full answers for ever
 | 23 Dec | Claude | Traced the "jain food" eval failures to the search treating "jain" as a dish name; fixed it with tests |
 | 23 Dec | Claude | Read every eval answer; found replies cut off in mid-sentence that had been scored as passes, and a yes that did not order |
 | 24 Dec | Claude | Wrote 30 hard tests for the MCP server; one found lost cart updates when tool calls arrive in parallel, fixed with a lock |
+| 24 Dec | Claude | Probed the server with messy wording; found that "seafood" or "ghee" allergies and "no peanuts or dairy" were not fully understood. Fixed, with 30 more tests |

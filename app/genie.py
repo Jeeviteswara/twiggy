@@ -70,14 +70,15 @@ def said_yes(text: str) -> bool:
     return len(text.split()) <= 8 and bool(_YES.match(text)) and not _NOT_A_PLAIN_YES.search(text)
 
 
-_DIET = re.compile(r"\b(?:i am|i'm|im|we are|we're)\s+(?:a\s+|pure\s+)*(vegetarian|veg|jain|eggetarian)\b")
+_DIET = re.compile(r"\b(?:i am|i'm|im|we are|we're)\s+(?:a\s+|pure\s+)*(vegetarian|vegan|veg|jain|eggetarian)\b")
 
 
 def stated_limits(text: str) -> tuple[str | None, list[str]]:
     """Diet and allergens the user mentions in a message."""
     text = text.lower().replace("’", "'")
     diet = _DIET.search(text)
-    return (diet.group(1) if diet else None), rules.avoided_allergens(text)
+    diet = diet.group(1).replace("vegan", "veg") if diet else None  # vegan also avoids dairy and egg, below
+    return diet, rules.avoided_allergens(text)
 
 
 _HINGLISH = re.compile(r"[\u0900-\u097f]|\b(hai|hain|kya|mujhe|muje|chahiye|kuch|aur|nahi|nahin|haan|karo|kardo|kar|bhai|"

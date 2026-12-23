@@ -12,16 +12,22 @@ from .errors import TwiggyError
 DIETS = ("veg", "jain", "eggetarian", "nonveg")
 KNOWN_ALLERGENS = {"dairy", "egg", "gluten", "peanut", "shellfish", "soy", "tree_nut"}
 
-# Everyday words mapped to the labels used in the dataset.
-ALLERGEN_ALIASES = {
-    "milk": ["dairy"], "lactose": ["dairy"], "cheese": ["dairy"], "paneer": ["dairy"],
-    "wheat": ["gluten"],
-    "groundnut": ["peanut"],
-    "nut": ["peanut", "tree_nut"],
-    "almond": ["tree_nut"], "cashew": ["tree_nut"], "walnut": ["tree_nut"], "pistachio": ["tree_nut"],
-    "soya": ["soy"], "soybean": ["soy"],
-    "prawn": ["shellfish"], "shrimp": ["shellfish"], "crab": ["shellfish"],
+# Everyday words, in English and Hindi, for the labels used in the dataset.
+_EVERYDAY_WORDS = {
+    "dairy": "milk lactose cheese paneer butter ghee cream curd yogurt yoghurt whey casein doodh dahi",
+    "egg": "eggless anda ande",
+    "gluten": "wheat flour maida atta bread",
+    "peanut": "groundnut nut moongphali peanut_butter",
+    "tree_nut": "treenut nut almond cashew walnut pistachio hazelnut kaju badam pista akhrot",
+    "soy": "soya soybean tofu",
+    "shellfish": "shell_fish seafood prawn shrimp crab lobster crustacean jhinga",
+    "fish": "seafood",  # not a label in the dataset, so it is matched against dish names
 }
+ALLERGEN_ALIASES: dict[str, list[str]] = {}
+for _label, _aliases in _EVERYDAY_WORDS.items():
+    for _alias in _aliases.split():
+        ALLERGEN_ALIASES.setdefault(_alias, []).append(_label)
+_NOT_AN_ALLERGY = {"none", "no", "nil", "na", "n/a", "nothing", "null"}
 
 CITY_ALIASES = {"bangalore": "Bengaluru", "bombay": "Mumbai", "new delhi": "Delhi", "madras": "Chennai"}
 # Used when an address has no coordinates: the middle of that city's restaurants.
@@ -47,6 +53,20 @@ def normalise_city(value) -> str:
     return city
 
 
+def _singular(word: str) -> str:
+    return word[:-1] if len(word) > 3 and word.endswith("s") else word
+
+
+def _labels(key: str) -> list[str]:
+    """Dataset labels for one word, or [] if it is not a word we know."""
+    for form in (key, _singular(key)):
+        if form in KNOWN_ALLERGENS:
+            return [form]
+        if form in ALLERGEN_ALIASES:
+            return ALLERGEN_ALIASES[form]
+    return []
+
+
 def normalise_allergens(values) -> list[str]:
     """Map words to dataset labels. Unknown words are kept, never silently dropped."""
     if values is None:
@@ -56,27 +76,36 @@ def normalise_allergens(values) -> list[str]:
     result = set()
     for raw in values:
         key = re.sub(r"[\s-]+", "_", raw.strip().lower())
-        if not key:
+        if not key or key in _NOT_AN_ALLERGY:
             continue
-        singular = key[:-1] if key.endswith("s") else key
-        if key in KNOWN_ALLERGENS:
-            result.add(key)
-        elif singular in KNOWN_ALLERGENS:
-            result.add(singular)
-        else:
-            result.update(ALLERGEN_ALIASES.get(key) or ALLERGEN_ALIASES.get(singular) or [singular])
+        # "milk products" and "wheat flour" are not known as a whole, but their words are.
+        labels = _labels(key) or [label for word in key.split("_") for label in _labels(word)]
+        result.update(labels or [_singular(key)])
     return sorted(result)
 
 
-_WORDS = "|".join(sorted(
-    {a.replace("_", " ") for a in KNOWN_ALLERGENS} | set(ALLERGEN_ALIASES), key=len, reverse=True))
-AVOID = re.compile(rf"\b(?:no|without|avoid|allergic to|allergy to)\s+(?:any\s+)?({_WORDS})(?:e?s)?\b"
-                   rf"|\b({_WORDS})[\s-]*(?:free|allergy)\b")
+_ITEM = "(?:" + "|".join(sorted(
+    {a.replace("_", "[ -]?") for a in KNOWN_ALLERGENS | set(ALLERGEN_ALIASES)}, key=len, reverse=True)) + ")(?:e?s)?"
+# In "no peanuts, egg fried rice please" the egg is part of a dish. A later item in a list only counts
+# if the list or the sentence goes on after it, not another food word.
+_NEXT = rf"{_ITEM}(?=\s*(?:$|[,.;!?&/)]|(?:and|or|nor|please|for|in|under|but|at|with|items?|products?)\b))"
+_JOIN = r"(?:\s*[,/&]\s*|\s+)(?:(?:and|or|nor|&)\s+)?(?:(?:no|any|without)\s+)?"
+AVOID = re.compile(
+    rf"\b(?:no|without|avoid|exclude|hold the|allergic to|allergy to|can'?t (?:eat|have)|cannot (?:eat|have)|"
+    rf"don'?t (?:eat|want))\s+(?:any\s+|all\s+)?(?P<after>{_ITEM}\b(?:{_JOIN}{_NEXT})*)"
+    rf"|\b(?P<before>{_ITEM}(?:{_JOIN}{_ITEM})*)[\s-]*(?:free|allergy|allergies)\b"
+    rf"|\b(?P<less>egg[\s-]?less|non[\s-]?dairy)\b")
+_ITEM_ONLY = re.compile(rf"\b{_ITEM}\b")
+_VEGAN = re.compile(r"\bvegan\b")
 
 
 def avoided_allergens(text: str) -> list[str]:
-    """Allergens a text says to avoid: "no peanuts", "gluten free", "allergic to soy"."""
-    return normalise_allergens([a or b for a, b in AVOID.findall(text.lower())])
+    """Allergens a text says to avoid: "no peanuts or dairy", "gluten and soy free", "vegan"."""
+    text = text.lower().replace("\u2019", "'")
+    words = [word for match in AVOID.finditer(text)
+             for word in (["egg" if "egg" in match["less"] else "dairy"] if match["less"]
+                          else _ITEM_ONLY.findall(match["after"] or match["before"]))]
+    return normalise_allergens(words + (["dairy", "egg"] if _VEGAN.search(text) else []))
 
 
 def dish_problem(profile: dict, dish: dict) -> TwiggyError | None:

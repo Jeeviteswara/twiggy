@@ -157,19 +157,19 @@ IMPORTANT = ToolAnnotations(read_only_hint=False, destructive_hint=True, idempot
 
 
 def search_restaurants(
-    query: Annotated[str, Field(description="Dish or restaurant name, e.g. 'paneer biryani'. Leave out words "
-                                            "like 'spicy' or 'cheap' and use the filters.")] = "",
+    query: Annotated[str | None, Field(description="Dish or restaurant name, e.g. 'paneer biryani'. Leave out words "
+                                            "like 'spicy' or 'cheap' and use the filters.")] = None,
     cuisine: Annotated[str | None, Field(description="South Indian, North Indian, Chinese, Street Food, Healthy, "
                                                      "Seafood, Biryani or Desserts")] = None,
-    veg_only: bool = False,
-    min_price: Annotated[int | None, Field(ge=0, description="Rupees per dish")] = None,
-    max_price: Annotated[int | None, Field(ge=0, description="Rupees per dish")] = None,
+    veg_only: bool | None = False,
+    min_price: Annotated[float | None, Field(ge=0, description="Rupees per dish")] = None,
+    max_price: Annotated[float | None, Field(ge=0, description="Rupees per dish")] = None,
     min_rating: Annotated[float | None, Field(ge=0, le=5, description="Restaurant rating")] = None,
     max_eta_minutes: Annotated[int | None, Field(ge=1, description="Latest acceptable delivery time")] = None,
     min_spice: Annotated[int | None, Field(ge=0, le=5, description="Use 3 for 'spicy'")] = None,
     max_spice: Annotated[int | None, Field(ge=0, le=5, description="Use 1 for 'mild' or 'light'")] = None,
-    include_closed: bool = False,
-    limit: Annotated[int, Field(ge=1, le=20)] = 5,
+    include_closed: bool | None = False,
+    limit: Annotated[int | None, Field(ge=1, description="At most 20 are returned")] = 5,
     diet: Annotated[Literal["veg", "jain", "eggetarian", "nonveg"] | None, Field(
         description="Only if the user asks for a stricter diet than their profile")] = None,
     exclude_allergens: Annotated[list[str] | None, Field(
@@ -179,8 +179,8 @@ def search_restaurants(
 ) -> SearchResult:
     """Find dishes and restaurants in the user's city. Dishes that break the user's diet or allergies are
     left out and counted in hidden_for_allergy and hidden_for_diet."""
-    return _call(catalog.search, query, cuisine, veg_only, min_price, max_price, min_rating,
-                 max_eta_minutes, min_spice, max_spice, include_closed, limit, diet, exclude_allergens,
+    return _call(catalog.search, query or "", cuisine, bool(veg_only), min_price, max_price, min_rating,
+                 max_eta_minutes, min_spice, max_spice, bool(include_closed), limit, diet, exclude_allergens,
                  exclude_words)
 
 
@@ -191,16 +191,16 @@ def get_menu(restaurant_id: Annotated[str, Field(description="For example R001")
 
 def add_to_cart(
     dish_id: Annotated[str, Field(description="For example D0001")],
-    quantity: Annotated[int, Field(ge=0, le=config.MAX_QUANTITY)] = 1,
-    mode: Annotated[Literal["add", "set"], Field(
+    quantity: Annotated[int | None, Field(ge=0, le=config.MAX_QUANTITY)] = 1,
+    mode: Annotated[Literal["add", "set"] | None, Field(
         description="'add' increases the quantity. 'set' makes it exactly this, so 'make it two' is set 2, "
                     "and set 0 removes the dish.")] = "add",
-    replace_cart: Annotated[bool, Field(
+    replace_cart: Annotated[bool | None, Field(
         description="An order comes from one restaurant. True empties a cart from another restaurant first; "
                     "only use it if the user agreed to switch.")] = False,
 ) -> Cart:
     """Add a dish, change its quantity or remove it. Refuses dishes that break the user's diet or allergies."""
-    return _call(orders.add_to_cart, dish_id, quantity, mode, replace_cart)
+    return _call(orders.add_to_cart, dish_id, 1 if quantity is None else quantity, mode or "add", bool(replace_cart))
 
 
 def view_cart() -> Cart:

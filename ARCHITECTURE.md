@@ -91,6 +91,13 @@ Eight restaurant descriptions in the dataset contain instructions. Assistants ne
 nothing beyond the cuisine and city, which are separate fields. If some other text did get through, it still could not
 change the address (it comes only from the profile), skip the confirmation, or add an unsafe dish.
 
+## Understanding people's words
+
+Assistants often pass on the user's sentence as it is, so `search_restaurants` turns "spicy, under ₹300, no peanuts or
+dairy" into real filters, forgives small spelling mistakes, and leaves unknown foods such as "sushi" as not found.
+Allergy words are mapped to the dataset's seven labels ("ghee" is dairy, "seafood" is shellfish and fish). A word that is
+not understood is kept, checked against dish names, and shown to the user as a warning. It is never silently dropped.
+
 ## Trade-offs
 
 | Choice | Why | Cost |
