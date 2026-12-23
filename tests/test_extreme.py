@@ -8,7 +8,7 @@ import random
 import httpx2
 import pytest
 
-from app import catalog as menus, rules
+from app import query, rules
 from app.db import catalog
 from tests.test_commerce import dish_where
 from tests.test_hard import all_dishes, post, preview_id, refused
@@ -60,10 +60,16 @@ def test_07_spelling_quantity_and_price_in_the_name(url):
 
 
 def test_08_food_that_is_not_sold_stays_not_found(url):
-    for text in ("sushi", "pizza", "burger", "mutter paneer"):
+    for text in ("sushi", "pizza", "burger", "pineapple pizza"):
         def check(found, dishes):
             assert not dishes and found["note"] and found["alternatives"], text
         search_as(url, check, text)
+
+
+def test_08b_half_known_food_is_explained(url):
+    """There is no mutter paneer. Offering other paneer is fine, but the assistant must be told."""
+    search_as(url, lambda f, dishes: "'mutter'" in f["note"] and all("Paneer" in d["name"] for d in dishes)
+              or pytest.fail(str(f["note"])), "mutter paneer")
 
 
 def test_09_a_dish_word_in_a_shop_name(url):
@@ -290,4 +296,4 @@ def test_30_whole_journey_in_every_city(url):
 
 
 def test_filler_words_are_not_food():
-    assert menus._FILLER & menus._vocabulary() == {"food"}  # only in the cuisine "Street Food"
+    assert query.FILLER & query.vocabulary() == {"food"}  # only in the cuisine "Street Food"

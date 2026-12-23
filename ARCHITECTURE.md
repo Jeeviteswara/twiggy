@@ -29,6 +29,7 @@ flowchart LR
 | File | Job |
 |---|---|
 | `app/rules.py` | Diet, allergens, distance and ETA. Pure functions |
+| `app/query.py` | Turns wording such as "spicy, under ₹300, no nuts" into filters |
 | `app/catalog.py` | Search and menus, seen through one user's profile |
 | `app/orders.py` | Cart, confirmation ids, orders, simulator |
 | `app/users.py` | Accounts, passwords, tokens |
@@ -97,6 +98,10 @@ Assistants often pass on the user's sentence as it is, so `search_restaurants` t
 dairy" into real filters, forgives small spelling mistakes, and leaves unknown foods such as "sushi" as not found.
 Allergy words are mapped to the dataset's seven labels ("ghee" is dairy, "seafood" is shellfish and fish). A word that is
 not understood is kept, checked against dish names, and shown to the user as a warning. It is never silently dropped.
+
+If one word is unknown but the rest makes sense, the search goes ahead without it and says so in `note`. The rules are
+word lists and patterns, not a language model: they are predictable and testable, but they will miss some wording. An
+assistant can always use the typed filters instead.
 
 ## Trade-offs
 

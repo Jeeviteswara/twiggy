@@ -185,7 +185,7 @@ def _short(tool: str, data: dict) -> dict:
     if tool == "get_menu":
         return {"id": data["id"], "name": data["name"], "is_open": data["is_open"],
                 "dishes": [dish(d) for d in data["dishes"] if d["can_order"]],
-                "hidden_as_unsafe": sum(not d["can_order"] for d in data["dishes"])}
+                "left_out": sorted({d["blocked_reason"] for d in data["dishes"] if not d["can_order"]})[:5]}
     return {k: v for k, v in data.items() if k not in ("confirmation_id", "expires_in_seconds", "placed_at")}
 
 

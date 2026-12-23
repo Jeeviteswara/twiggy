@@ -5,7 +5,7 @@ import secrets
 import time
 
 from . import config, rules
-from .catalog import get_dish, get_restaurant
+from .catalog import get_dish, get_restaurant, order_problem
 from .db import transaction
 from .errors import TwiggyError
 
@@ -15,18 +15,9 @@ CANCELLABLE = ("PLACED", "ACCEPTED")
 
 # ---------- cart ----------
 
-def _check_can_order(user: dict, dish: dict) -> dict:
-    """All the reasons a dish may not be in a cart. Returns its restaurant if fine."""
-    problem = rules.dish_problem(user, dish)
-    if problem:
+def _check_can_order(user: dict, dish: dict) -> None:
+    if problem := order_problem(user, dish, get_restaurant(dish["restaurant_id"])):
         raise problem
-    restaurant = get_restaurant(dish["restaurant_id"])
-    if restaurant["city"] != user["city"]:
-        raise TwiggyError("OUT_OF_AREA", f"{restaurant['name']} is in {restaurant['city']} and does not "
-                                         f"deliver to {user['city']}.", 409)
-    if not restaurant["is_open"]:
-        raise TwiggyError("RESTAURANT_CLOSED", f"{restaurant['name']} is closed and can't take orders.", 409)
-    return restaurant
 
 
 def _read_cart(db, user: dict) -> dict:

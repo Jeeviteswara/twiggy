@@ -38,7 +38,7 @@ class Dish(BaseModel):
     prep_minutes: int
     rating: float
     eta_minutes: int = Field(description="Preparation plus travel to this user")
-    can_order: bool = Field(description="False if it breaks the user's diet or allergies")
+    can_order: bool = Field(description="False if it breaks the user's diet or allergies, or the restaurant is closed or in another city")
     blocked_reason: str | None
 
 
@@ -68,7 +68,7 @@ class SearchResult(BaseModel):
     restaurants: list[RestaurantMatch]
     hidden_for_allergy: int = Field(description="Matching dishes left out because of the user's allergies")
     hidden_for_diet: int = Field(description="Matching dishes left out because of the user's diet")
-    note: str | None = Field(description="Why nothing was found, if nothing was")
+    note: str | None = Field(description="Anything the user should know about this result")
     alternatives: list[Alternative] = Field(description="If nothing was found: safe dishes to offer instead")
 
 
@@ -174,6 +174,8 @@ def search_restaurants(
         description="Only if the user asks for a stricter diet than their profile")] = None,
     exclude_allergens: Annotated[list[str] | None, Field(
         description="Extra things to avoid that the user mentioned, e.g. ['peanut']")] = None,
+    sort_by: Annotated[Literal["rating", "price", "eta"] | None, Field(
+        description="'price' for the cheapest first, 'eta' for the fastest first")] = None,
     exclude_words: Annotated[list[str] | None, Field(
         description="Leave out dishes with these words in the name. To swap the paneer for something else: ['paneer']")] = None,
 ) -> SearchResult:
@@ -181,7 +183,7 @@ def search_restaurants(
     left out and counted in hidden_for_allergy and hidden_for_diet."""
     return _call(catalog.search, query or "", cuisine, bool(veg_only), min_price, max_price, min_rating,
                  max_eta_minutes, min_spice, max_spice, bool(include_closed), limit, diet, exclude_allergens,
-                 exclude_words)
+                 exclude_words, sort_by)
 
 
 def get_menu(restaurant_id: Annotated[str, Field(description="For example R001")]) -> Menu:

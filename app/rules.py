@@ -16,7 +16,7 @@ KNOWN_ALLERGENS = {"dairy", "egg", "gluten", "peanut", "shellfish", "soy", "tree
 _EVERYDAY_WORDS = {
     "dairy": "milk lactose cheese paneer butter ghee cream curd yogurt yoghurt whey casein doodh dahi",
     "egg": "eggless anda ande",
-    "gluten": "wheat flour maida atta bread",
+    "gluten": "wheat flour maida atta bread celiac coeliac",
     "peanut": "groundnut nut moongphali peanut_butter",
     "tree_nut": "treenut nut almond cashew walnut pistachio hazelnut kaju badam pista akhrot",
     "soy": "soya soybean tofu",
@@ -74,7 +74,8 @@ def normalise_allergens(values) -> list[str]:
     if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
         raise TwiggyError("INVALID_ALLERGENS", "allergens must be a list of words")
     result = set()
-    for raw in values:
+    # One entry may hold several: "tree nuts, peanuts" or "eggs and milk".
+    for raw in (part for value in values for part in re.split(r"[,;/&+()|]|\b(?:and|or)\b", value)):
         key = re.sub(r"[\s-]+", "_", raw.strip().lower())
         if not key or key in _NOT_AN_ALLERGY:
             continue
@@ -91,10 +92,10 @@ _ITEM = "(?:" + "|".join(sorted(
 _NEXT = rf"{_ITEM}(?=\s*(?:$|[,.;!?&/)]|(?:and|or|nor|please|for|in|under|but|at|with|items?|products?)\b))"
 _JOIN = r"(?:\s*[,/&]\s*|\s+)(?:(?:and|or|nor|&)\s+)?(?:(?:no|any|without)\s+)?"
 AVOID = re.compile(
-    rf"\b(?:no|without|avoid|exclude|hold the|allergic to|allergy to|can'?t (?:eat|have)|cannot (?:eat|have)|"
+    rf"\b(?:no|without|avoid|exclude|bina|hate|dislike|don'?t like|anything but|except|other than|hold the|allergic to|allergy to|can'?t (?:eat|have)|cannot (?:eat|have)|"
     rf"don'?t (?:eat|want))\s+(?:any\s+|all\s+)?(?P<after>{_ITEM}\b(?:{_JOIN}{_NEXT})*)"
-    rf"|\b(?P<before>{_ITEM}(?:{_JOIN}{_ITEM})*)[\s-]*(?:free|allergy|allergies)\b"
-    rf"|\b(?P<less>egg[\s-]?less|non[\s-]?dairy)\b")
+    rf"|\b(?P<before>{_ITEM}(?:{_JOIN}{_ITEM})*)[\s-]*(?:free|allergy|allergies|allergic|(?:se|ki) allergy|intoleran(?:t|ce)|sensitive)\b"
+    rf"|\b(?P<less>egg[\s-]?less|non[\s-]?dairy|co?eliac(?: disease)?)\b")
 _ITEM_ONLY = re.compile(rf"\b{_ITEM}\b")
 _VEGAN = re.compile(r"\bvegan\b")
 
@@ -103,7 +104,7 @@ def avoided_allergens(text: str) -> list[str]:
     """Allergens a text says to avoid: "no peanuts or dairy", "gluten and soy free", "vegan"."""
     text = text.lower().replace("\u2019", "'")
     words = [word for match in AVOID.finditer(text)
-             for word in (["egg" if "egg" in match["less"] else "dairy"] if match["less"]
+             for word in ([{"e": "egg", "n": "dairy", "c": "gluten"}[match["less"][0]]] if match["less"]
                           else _ITEM_ONLY.findall(match["after"] or match["before"]))]
     return normalise_allergens(words + (["dairy", "egg"] if _VEGAN.search(text) else []))
 
