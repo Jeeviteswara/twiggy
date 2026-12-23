@@ -73,7 +73,8 @@ def transaction():
     if postgres:
         import psycopg
         from psycopg.rows import dict_row
-        conn = psycopg.connect(config.DATABASE_URL, row_factory=dict_row)
+        # No prepared statements: Neon's connection pooler may give us a different session each time.
+        conn = psycopg.connect(config.DATABASE_URL, row_factory=dict_row, prepare_threshold=None, connect_timeout=15)
     else:
         conn = sqlite3.connect(config.SQLITE_PATH, timeout=10)
         conn.row_factory = sqlite3.Row
@@ -91,6 +92,8 @@ def transaction():
 def init() -> None:
     """Create tables and load the dataset. Safe to run on every start."""
     with transaction() as db:
+        if db.postgres:  # several copies of the app may start at once; let them take turns
+            db.run("SELECT pg_advisory_xact_lock(7001)")
         for statement in SCHEMA:
             db.run(statement)
         if db.one("SELECT COUNT(*) AS n FROM dishes")["n"]:

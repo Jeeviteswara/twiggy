@@ -43,8 +43,8 @@ or when the message points to something that does not exist ("make it two" with 
 ORDERING
 1. search_restaurants, using filters for price, spice and time. "Spicy" is min_spice 3, "mild" or "light" is max_spice 1.
 2. add_to_cart. "For two" means quantity 2. "Make it two" means mode "set" with quantity 2.
-   To swap a dish, search for a different kind of dish (swapping paneer means no paneer), add it, then set the old one
-   to 0. If it comes from another restaurant, use replace_cart. A price limit covers the whole cart, not each dish.
+   To swap a dish, search with exclude_words naming what they want gone (swapping paneer: ["paneer"]), add the new
+   dish, then set the old one to 0. If it comes from another restaurant, use replace_cart. A price limit covers the whole cart, not each dish.
 3. preview_order, in the same turn. Then say what is in the cart, the total, the ETA and any warnings, and ask for a yes.
 4. place_order only after the user answers yes to that preview. If it asks for a second confirmation, say the amount
    and ask again. After any change to the cart, preview again.
@@ -355,13 +355,14 @@ def _prompt(user: dict, chat: dict) -> str:
         waiting="yes, the preview has been shown" if chat["pending"] else "no")
 
 
-_busy: set[str] = set()
+_busy: dict[str, float] = {}  # user id -> when their turn started
+MAX_TURN_SECONDS = 150  # after this, a turn is treated as dead and no longer blocks the user
 _tasks: set[asyncio.Task] = set()  # keeps running turns from being garbage collected
 
 
 async def stream_turn(app, token: str, user: dict, text: str):
     """Run a turn in the background and yield its events. A closed tab does not leave a turn half saved."""
-    if user["id"] in _busy:
+    if time.time() - _busy.get(user["id"], 0) < MAX_TURN_SECONDS:
         yield {"type": "error", "message": "Genie is still answering your last message."}
         return
     events: asyncio.Queue = asyncio.Queue()
@@ -378,10 +379,10 @@ async def stream_turn(app, token: str, user: dict, text: str):
             events.put_nowait({"type": "error", "message": known.message if known else
                                "Something went wrong. Your cart is safe; try again."})
         finally:
-            _busy.discard(user["id"])
+            _busy.pop(user["id"], None)
             events.put_nowait(None)
 
-    _busy.add(user["id"])
+    _busy[user["id"]] = time.time()
     task = asyncio.create_task(work())
     _tasks.add(task)
     task.add_done_callback(_tasks.discard)

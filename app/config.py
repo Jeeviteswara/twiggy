@@ -21,7 +21,8 @@ _load_dotenv()
 
 DATA_DIR = ROOT / "data" / "twiggy_genie_v1"
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
-PUBLIC_URL = os.environ.get("PUBLIC_URL") or "http://127.0.0.1:8000"
+_vercel_host = os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")  # set by Vercel
+PUBLIC_URL = os.environ.get("PUBLIC_URL") or (f"https://{_vercel_host}" if _vercel_host else "http://127.0.0.1:8000")
 SQLITE_PATH = os.environ.get("SQLITE_PATH", str(ROOT / "twiggy.db"))
 
 ORDER_STAGE_SECONDS = float(os.environ.get("ORDER_STAGE_SECONDS") or 30)

@@ -1,6 +1,7 @@
 """HTTP layer: turns requests into calls to the modules above, and errors into JSON."""
 import asyncio
 import json
+import os
 from contextlib import asynccontextmanager
 
 from starlette.applications import Starlette
@@ -157,6 +158,8 @@ def create_app() -> Starlette:
 
     @asynccontextmanager
     async def lifespan(_app):
+        if os.environ.get("VERCEL") and not config.DATABASE_URL:
+            raise RuntimeError("Set DATABASE_URL in the Vercel project settings")
         await run_in_threadpool(db.init)
         async with server.session_manager.run():
             yield

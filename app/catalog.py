@@ -76,7 +76,8 @@ def search(user: dict, query: str = "", cuisine: str | None = None, veg_only: bo
            min_price: int | None = None, max_price: int | None = None, min_rating: float | None = None,
            max_eta_minutes: int | None = None, min_spice: int | None = None, max_spice: int | None = None,
            include_closed: bool = False, limit: int = 10, diet: str | None = None,
-           exclude_allergens: list[str] | None = None, dishes_per_restaurant: int = 5) -> dict:
+           exclude_allergens: list[str] | None = None, exclude_words: list[str] | None = None,
+           dishes_per_restaurant: int = 5) -> dict:
     """Restaurants in the user's city with the dishes that match and are safe for them."""
     asked = _read_query(query or "")
     user = rules.tighten(rules.tighten(user, diet, exclude_allergens), asked["diet"], asked["exclude_allergens"])
@@ -84,6 +85,7 @@ def search(user: dict, query: str = "", cuisine: str | None = None, veg_only: bo
     max_spice = asked["max_spice"] if max_spice is None else max_spice
     restaurants, dishes = catalog()
     query_words, cuisine_words = asked["words"], _words(cuisine or "")
+    unwanted = [words for w in exclude_words or [] if (words := _words(w))]
     found: dict[str, list[dict]] = {}
     hidden: dict[str, int] = {}
     for dish in dishes.values():
@@ -99,6 +101,7 @@ def search(user: dict, query: str = "", cuisine: str | None = None, veg_only: bo
                 or (max_spice is not None and dish["spice_level"] > max_spice)
                 # The whole query must fit the dish, or the restaurant. Mixing the two would let
                 # "chicken biryani" match a chicken roll sold at "Biryani Hub".
+                or any(_matches(words, dish["name"]) for words in unwanted)
                 or not (_matches(query_words, dish["name"])
                         or _matches(query_words, f"{r['name']} {r['cuisine']}"))):
             continue
@@ -121,13 +124,13 @@ def search(user: dict, query: str = "", cuisine: str | None = None, veg_only: bo
             # Lets the agent say "there is prawn curry, but you are allergic" honestly.
             "hidden_for_allergy": hidden.get("ALLERGEN_BLOCKED", 0),
             "hidden_for_diet": hidden.get("DIET_BLOCKED", 0),
-            "note": None if results else _nothing_found(user["city"], query, hidden),
+            "note": None if results else _nothing_found(user["city"], query, cuisine, hidden),
             # Real dishes to offer instead, so an assistant has no reason to make one up.
-            "alternatives": [] if results else _alternatives(user, max_price, max_eta_minutes, cuisine, veg_only)}
+            "alternatives": [] if results else _alternatives(user, max_price, max_eta_minutes, cuisine, veg_only, unwanted)}
 
 
 def _alternatives(user: dict, max_price: int | None, max_eta_minutes: int | None, cuisine: str | None,
-                  veg_only: bool) -> list[dict]:
+                  veg_only: bool, unwanted: list[list[str]]) -> list[dict]:
     """The best safe dishes within the same price and time, from the same cuisine if there are any."""
     for wanted_cuisine in ([cuisine, None] if cuisine else [None]):
         options = {}
@@ -136,7 +139,7 @@ def _alternatives(user: dict, max_price: int | None, max_eta_minutes: int | None
                     wanted_cuisine and not _matches(_words(wanted_cuisine), r["cuisine"])):
                 continue
             for dish in menu(user, r["id"])["dishes"]:
-                if (dish["can_order"] and (max_price is None or dish["price"] <= max_price)
+                if (dish["can_order"] and not any(_matches(words, dish["name"]) for words in unwanted) and (max_price is None or dish["price"] <= max_price)
                         and (max_eta_minutes is None or dish["eta_minutes"] <= max_eta_minutes)
                         and (not veg_only or dish["veg_type"] == "veg")):
                     kind = dish["name"].split(" (")[0]  # one suggestion per dish, not three sizes of it
@@ -147,8 +150,11 @@ def _alternatives(user: dict, max_price: int | None, max_eta_minutes: int | None
     return []
 
 
-def _nothing_found(city: str, query: str, hidden: dict) -> str:
+def _nothing_found(city: str, query: str, cuisine: str | None, hidden: dict) -> str:
     what = f"'{query}'" if query else "these filters"
+    if cuisine:  # say exactly what was searched, or it gets reported as "nothing in the whole city"
+        return (f"No {cuisine} restaurant in {city} has a match for {what}. Other cuisines were not searched: "
+                "search again without the cuisine, or offer one of the alternatives.")
     if hidden:
         return f"Everything matching {what} in {city} breaks the user's allergies or diet. Say so and offer one of the alternatives."
     return f"Nothing in {city} matches {what}. Say so and offer one of the alternatives. Do not make up a result."

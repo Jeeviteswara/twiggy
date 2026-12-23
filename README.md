@@ -22,7 +22,7 @@ Needs Python 3.10 or newer.
 ```
 python -m venv .venv
 .venv\Scripts\activate        # Windows. On macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 python -m pytest -q
 python -m uvicorn app.main:app --reload
 ```
@@ -98,8 +98,8 @@ real score was 36. The check was made stricter for run 2.
 choosing. A stronger prompt and forcing a tool call helped, but one case kept failing. The cause was in our search: it
 looked for a dish *named* "jain", found none and returned fallback suggestions. Describing words now become filters.
 
-**Still failing in run 2:** case 37 (searched one cuisine only, then said nothing fits) and X5 (swapped paneer for a
-milder paneer dish). Full answers for both runs are in `evals/history`.
+**Failed in run 2, changed since:** case 37 (searched one cuisine only, then said nothing fits; the search now says what
+it did not cover) and X5 (swapped paneer for a milder paneer dish; the search can now leave words out). Full answers for both runs are in `evals/history`.
 
 ## AI usage log
 

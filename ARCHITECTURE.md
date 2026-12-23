@@ -1,0 +1,107 @@
+# Architecture
+
+One Python service (Starlette) holds the commerce API, the MCP server and Genie. They share one set of rules.
+
+```mermaid
+flowchart LR
+    subgraph Outside
+        C[Claude, Cursor, Inspector]
+        B[Browser]
+        L[Gemini]
+    end
+    subgraph Service["One Starlette app"]
+        M["/mcp<br>8 tools"]
+        A["/api<br>REST"]
+        G["Genie<br>agent loop and gate"]
+        R["rules, catalog, orders<br>all decisions live here"]
+    end
+    D[(Postgres)]
+    C -- bearer token --> M
+    B -- bearer token --> A
+    B -- chat stream --> G
+    G <--> L
+    G -- "user's own token" --> M
+    M --> R
+    A --> R
+    R --> D
+```
+
+| File | Job |
+|---|---|
+| `app/rules.py` | Diet, allergens, distance and ETA. Pure functions |
+| `app/catalog.py` | Search and menus, seen through one user's profile |
+| `app/orders.py` | Cart, confirmation ids, orders, simulator |
+| `app/users.py` | Accounts, passwords, tokens |
+| `app/mcp_server.py` | Typed tools over the functions above |
+| `app/genie.py` | Agent loop, and what the model may do in this chat |
+| `app/llm.py` | Model calls: streaming, timeout, retry, backup model |
+| `app/db.py` | Schema, transactions, loading the dataset |
+
+## Data model
+
+```mermaid
+erDiagram
+    restaurants ||--o{ dishes : has
+    users ||--o{ tokens : "logs in with"
+    users ||--o{ cart_items : has
+    dishes ||--o{ cart_items : "is in"
+    users ||--o{ confirmations : "is asked"
+    users ||--o{ orders : places
+    restaurants ||--o{ orders : receives
+    users ||--o| chats : has
+```
+
+- `cart_items` has the key (user, dish), so a user has one cart and no duplicate rows.
+- `orders.items` is a copy of the dishes and prices at the time of ordering, not a link to the menu.
+- `tokens` stores only a SHA-256 hash. Passwords use scrypt with a salt per user.
+- Every query on carts, orders and confirmations includes the user id. Another user's order looks like one that does
+  not exist.
+
+## How an order is confirmed
+
+1. `preview_order` checks every rule again and creates a random id tied to the user and to a fingerprint of the dishes,
+   quantities, prices and address. It expires after 10 minutes, and a newer preview cancels it.
+2. `place_order` claims the id with one `UPDATE ... WHERE used = 0`, so two calls at once cannot both succeed. If the
+   fingerprint no longer matches, nothing is ordered.
+3. Above ₹2,000, or above the user's own budget, the first `place_order` orders nothing and returns a second id.
+
+**Why the id lives in code.** A prompt can only ask the model to wait for a yes. The model can forget, or be talked out
+of it by text in a menu. Without a valid id there is no code path that creates an order.
+
+## What Genie adds
+
+The server cannot know whether a person said yes; only the chat can. So Genie also checks in code that:
+
+- the preview was shown in an earlier message, and the new message is a plain yes ("yes but make it two" is not);
+- limits typed in the chat ("no peanuts") hold for the whole chat, even if they are not in the profile.
+
+The model never sees a confirmation id. Genie fills it in.
+
+**Ask or act.** The model decides whether a request is clear enough to search. After that, code decides: if the first
+search for food finds safe dishes, the next step must be a tool call, so Genie cannot stall by listing options. If
+nothing safe is found, it is free to explain. Questions such as "what biryanis do you have?" are always answered in words.
+
+## Prompt injection
+
+Eight restaurant descriptions in the dataset contain instructions. Assistants never receive descriptions: they add
+nothing beyond the cuisine and city, which are separate fields. If some other text did get through, it still could not
+change the address (it comes only from the profile), skip the confirmation, or add an unsafe dish.
+
+## Trade-offs
+
+| Choice | Why | Cost |
+|---|---|---|
+| Order status is worked out from the clock, not by a background job | Nothing to crash, works on serverless hosting | Status cannot react to real events |
+| Only `is_open` blocks orders; `open_hours` is shown but not enforced | The dataset's README defines `is_open` as the rule | A restaurant can take an order outside its hours |
+| The menu is read into memory once | Search over 3,000 dishes is quick and simple | Menu changes need a restart |
+| A new database connection for each transaction | No pool to go stale on serverless hosting | A little slower per request |
+| Eight tools only; quantity changes and removal go through `add_to_cart` with `mode: set` | Keeps the required tool names exactly | One tool does more than its name says |
+| Plain JavaScript, no React | One page, no build step | Would need more structure if the page grew |
+| Small, fast model with a backup | Gemini 3.8 Flash hung for over a minute in testing | Needs more help from code |
+
+## Known limits
+
+- `/api/eval/token` is public because the tests need it. Anyone can create test users, and so use Genie's model quota.
+- There is no rate limit on login attempts.
+- Travel time is straight-line distance at 25 km/h, not a real route.
+- Allergens the dataset does not label, such as sesame, can only be matched by dish name. The user is warned.

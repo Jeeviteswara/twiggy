@@ -1,3 +1,5 @@
+import secrets
+
 from app import config, orders, rules
 from app.db import catalog
 
@@ -23,11 +25,12 @@ def code(response):
 # ---------- auth ----------
 
 def test_signup_login_and_profile(http):
-    body = {"email": "A@x.in", "password": "longenough", "diet": "jain", "city": "Pune", "allergens": ["nuts"]}
+    name = secrets.token_hex(6)
+    body = {"email": f"{name.upper()}@x.in", "password": "longenough", "diet": "jain", "city": "Pune", "allergens": ["nuts"]}
     assert http.post("/api/signup", json=body).status_code == 201
     assert http.post("/api/signup", json=body).status_code == 409
-    assert http.post("/api/login", json={"email": "a@x.in", "password": "wrong"}).status_code == 401
-    token = http.post("/api/login", json={"email": "a@x.in", "password": "longenough"}).json()["token"]
+    assert http.post("/api/login", json={"email": f"{name}@x.in", "password": "wrong"}).status_code == 401
+    token = http.post("/api/login", json={"email": f"{name}@x.in", "password": "longenough"}).json()["token"]
     profile = http.get("/api/profile", headers={"Authorization": f"Bearer {token}"}).json()
     assert profile["allergens"] == ["peanut", "tree_nut"]
     assert "password_hash" not in profile
@@ -122,6 +125,18 @@ def test_describing_words_in_a_query_become_filters(login):
     assert dishes("spicy food") and all(d["spice_level"] >= 3 for d in dishes("spicy food"))
     assert dishes("veg manchurian") and all("Manchurian" in d["name"] for d in dishes("veg manchurian"))
     assert dishes("sushi") == [], "an unknown dish must stay not found"
+
+
+def test_excluded_words(login):
+    from app import catalog as menus
+    user = {"diet": "veg", "allergens": [], "city": "Pune", "lat": 18.5116, "lng": 73.8745}
+    found = menus.search(user, max_spice=2, exclude_words=["paneer"], limit=20)["restaurants"]
+    assert found and not any("Paneer" in d["name"] for r in found for d in r["dishes"])
+
+
+def test_empty_cuisine_is_not_reported_as_empty_city(login):
+    data = login(diet="jain", allergens=["gluten"])("GET", "/api/restaurants?cuisine=Healthy").json()
+    assert data["total"] == 0 and "Other cuisines were not searched" in data["note"] and data["alternatives"]
 
 
 def test_eta_is_prep_plus_travel():

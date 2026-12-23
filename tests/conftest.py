@@ -1,8 +1,10 @@
 import os
 import tempfile
 
-# Set before the app is imported: tests must never touch the real database.
-os.environ["DATABASE_URL"] = ""
+# Set before the app is imported. Tests use a throwaway SQLite file, unless TEST_POSTGRES=1 asks
+# for the database in DATABASE_URL (they only add new users there, and delete nothing).
+if not os.environ.get("TEST_POSTGRES"):
+    os.environ["DATABASE_URL"] = ""
 os.environ["SQLITE_PATH"] = os.path.join(tempfile.mkdtemp(), "test.db")
 
 import pytest
