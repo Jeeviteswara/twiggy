@@ -152,6 +152,10 @@ def _alternatives(user: dict, max_price: int | None, max_eta_minutes: int | None
 
 def _nothing_found(city: str, query: str, cuisine: str | None, hidden: dict) -> str:
     what = f"'{query}'" if query else "these filters"
+    if cuisine and not any(r["city"] == city and r["is_open"] and _matches(_words(cuisine), r["cuisine"])
+                           for r in catalog()[0].values()):
+        return (f"There is no open {cuisine} restaurant in {city}. If the user did not ask for {cuisine}, search again "
+                "without the cuisine. If they did, say so and offer one of the alternatives.")
     if cuisine:  # say exactly what was searched, or it gets reported as "nothing in the whole city"
         return (f"No {cuisine} restaurant in {city} has a match for {what}. Other cuisines were not searched: "
                 "search again without the cuisine, or offer one of the alternatives.")

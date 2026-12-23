@@ -123,6 +123,13 @@ def test_genie_must_act_on_a_successful_search(chat):
     assert not any(say.forced), "questions and refusals must stay free to answer in words"
 
 
+def test_empty_search_never_ends_in_a_dead_end(chat):
+    text = lambda events: "".join(e["text"] for e in events if e["type"] == "text")
+    say, search = chat(diet="veg", allergens=["soy"], city="Hyderabad"), [("search_restaurants", {"cuisine": "Chinese"})]
+    assert "Would you like" in text(say("chinese food", search, "No Chinese restaurants match"))
+    assert text(say("chinese food", search, "None here. Dosa instead?")) == "None here. Dosa instead?"
+
+
 def test_reply_language():
     assert genie.reply_language("make it two", "English") == "English"
     assert genie.reply_language("mujhe kuch teekha chahiye", "English") == "Hinglish"

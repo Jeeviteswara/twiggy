@@ -192,6 +192,7 @@ class _Turn:
         # The first search decides: "found" means Genie must now act on it instead of listing options.
         self.first_search: str | None = None
         self.forced = 0
+        self.alternatives: list[dict] = []  # safe dishes from the last search, if it found nothing
 
     def must_act(self) -> bool:
         """After a successful search for food, the model's next step has to be a tool call, not a question."""
@@ -245,10 +246,11 @@ class _Turn:
 
     def _remember(self, name: str, data: dict) -> None:
         """Keep the pending confirmation and the page's cart panel up to date."""
-        if name == "search_restaurants" and self.first_search is None:
-            self.first_search = "found" if data["restaurants"] else "empty"
+        if name == "search_restaurants":
+            self.alternatives = data["alternatives"]
+            self.first_search = self.first_search or ("found" if data["restaurants"] else "empty")
         elif name in ("add_to_cart", "view_cart"):
-            self.first_search = "handled"
+            self.first_search, self.alternatives = "handled", []
             if name == "add_to_cart":
                 self.chat["pending"] = None
             self.emit({"type": "cart", "cart": data})
@@ -263,6 +265,18 @@ class _Turn:
                 self.emit({"type": "confirm_again", "reasons": data["reasons"]})
         elif name in ("track_order", "cancel_order"):
             self.emit({"type": "order", "order": data})
+
+
+    def missing_offer(self, reply: str) -> str:
+        """After an empty search, an answer must end with a way forward. Adds one if the model did not."""
+        if not self.alternatives or "?" in reply:
+            return ""
+        dish = self.alternatives[0]
+        what = f"{dish['name']} from {dish['restaurant_name']} for ₹{dish['price']}"
+        if self.chat["language"] == "Hinglish":
+            what = f"{dish['restaurant_name']} se {dish['name']}, ₹{dish['price']}"
+            return f" Kya aap iske badle {what} lena chahenge?"
+        return f" Would you like {what} instead?"
 
 
 def _summary(name: str, data: dict) -> str:
@@ -328,6 +342,9 @@ async def run_turn(app, token: str, user: dict, text: str, emit) -> dict:
     if not message.get("content"):
         message = {"content": "I couldn't finish that. Could you say it another way?"}
         emit({"type": "text", "text": message["content"]})
+    if offer := turn.missing_offer(message["content"]):
+        message["content"] = message["content"].rstrip() + ("" if message["content"].rstrip()[-1:] in ".!" else ".") + offer
+        emit({"type": "text", "text": message["content"][-len(offer):]})
     chat["messages"].append({"role": "assistant", "content": message["content"]})
     await run_in_threadpool(_save, user, chat)
     return stats

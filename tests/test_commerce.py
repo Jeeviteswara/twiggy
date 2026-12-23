@@ -135,8 +135,12 @@ def test_excluded_words(login):
 
 
 def test_empty_cuisine_is_not_reported_as_empty_city(login):
-    data = login(diet="jain", allergens=["gluten"])("GET", "/api/restaurants?cuisine=Healthy").json()
-    assert data["total"] == 0 and "Other cuisines were not searched" in data["note"] and data["alternatives"]
+    call = login(diet="jain", allergens=["gluten"])  # in Bengaluru, which has no Healthy restaurant
+    for path, reason in (("cuisine=Healthy", "no open Healthy restaurant"),
+                         ("cuisine=Chinese&q=dosa", "Other cuisines were not searched")):
+        data = call("GET", f"/api/restaurants?{path}").json()
+        assert data["total"] == 0 and data["alternatives"]
+        assert reason in data["note"] and "without the cuisine" in data["note"]
 
 
 def test_eta_is_prep_plus_travel():
