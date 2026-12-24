@@ -178,7 +178,7 @@ function describe({ name, arguments: args = {} }) {
   if (name !== "search_restaurants") return label;
   const filters = [args.query, args.cuisine, args.max_price && `up to ₹${args.max_price}`,
     args.max_eta_minutes && `within ${args.max_eta_minutes} min`, args.min_spice && "spicy"].filter(Boolean);
-  return filters.length ? `${label}: ${filters.join(", ")}` : label;
+  return filters.length ? `${label}: ${[...new Set(filters)].join(", ")}` : label;
 }
 
 async function send(text, { spoken = false } = {}) {
@@ -253,8 +253,7 @@ async function send(text, { spoken = false } = {}) {
 // so ordering still needs the bill and a yes.
 
 const SpeechRecognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
-const speech = SpeechRecognition ? new SpeechRecognition() : null;
-let listening = false;
+let speech = null; // the microphone session that is open now, if any
 
 function stopTalking() { window.speechSynthesis?.cancel(); }
 
@@ -266,40 +265,61 @@ function talk(text) {
   speechSynthesis.speak(words);
 }
 
-function setListening(on) {
-  listening = on;
+function showListening(on) {
   $("mic").setAttribute("aria-pressed", on);
   $("mic").textContent = on ? "Listening" : "Speak";
 }
 
-if (speech) {
-  $("voice").hidden = false;
-  speech.interimResults = true;
-  speech.addEventListener("result", (event) => {
+const SPEECH_PROBLEMS = {
+  "not-allowed": "The microphone is blocked. Allow it in your browser’s address bar, then try again.",
+  "service-not-allowed": "This browser doesn’t allow speech recognition here. Try Chrome, or type instead.",
+  "audio-capture": "No microphone was found.",
+  "language-not-supported": "This browser can’t listen in that language. Choose the other one, or type instead.",
+  network: "Your browser’s speech service can’t be reached. Please type instead.",
+};
+const NOT_HEARD = "I didn’t hear anything. Press Speak and try again.";
+
+/** Listen for one sentence. Each press gets a new session: browsers can refuse to restart an old one. */
+function startListening() {
+  const session = new SpeechRecognition();
+  let finished = false; // a sentence was sent, or a problem was shown
+  const finish = (problem) => {
+    if (speech === session) { speech = null; showListening(false); }
+    if (problem && !finished) showError({ message: problem });
+    finished = true;
+  };
+  session.lang = $("voice-language").value;
+  session.interimResults = true;
+  session.addEventListener("result", (event) => {
+    if (finished) return;
     const heard = [...event.results].map((r) => r[0].transcript).join("");
     $("message").value = heard;
-    if (event.results[event.results.length - 1].isFinal) {
-      $("message").value = "";
-      send(heard, { spoken: true });
-    }
+    if (!event.results[event.results.length - 1].isFinal) return;
+    finish();
+    session.stop();
+    $("message").value = "";
+    send(heard, { spoken: true });
   });
-  speech.addEventListener("error", ({ error }) => {
-    const problem = {
-      "not-allowed": "The microphone is blocked. Allow it in your browser’s address bar, then try again.",
-      "no-speech": "I didn’t hear anything. Press Speak and try again.",
-      "audio-capture": "No microphone was found.",
-      network: "Your browser’s speech service can’t be reached. Please type instead.",
-    }[error];
-    if (problem) showError({ message: problem });
-  });
-  speech.addEventListener("end", () => setListening(false));
+  session.addEventListener("error", ({ error }) => finish(SPEECH_PROBLEMS[error] ?? NOT_HEARD));
+  session.addEventListener("end", () => finish(NOT_HEARD));
+  session.cancel = () => { finished = true; session.abort(); finish(); };
+
+  speech = session;
+  showListening(true);
+  try {
+    session.start();
+  } catch {
+    finish("The microphone could not start. Wait a moment, then press Speak again.");
+  }
+}
+
+if (SpeechRecognition) {
+  $("voice").hidden = false;
   $("mic").addEventListener("click", () => {
-    if (listening) { speech.stop(); return; }
+    if (speech) { speech.cancel(); $("message").value = ""; return; }
     if ($("send").disabled) return;
     stopTalking(); // or Genie would hear itself
-    speech.lang = $("voice-language").value;
-    speech.start();
-    setListening(true);
+    startListening();
   });
 }
 
@@ -371,6 +391,7 @@ async function enter(newToken) {
 function logOut() {
   token = watching = profile = shownCart = null;
   stopTalking();
+  speech?.cancel();
   localStorage.removeItem("twiggy_token");
   $("app").hidden = true;
   $("welcome").hidden = false;
