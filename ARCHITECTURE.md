@@ -86,6 +86,13 @@ The model never sees a confirmation id. Genie fills it in.
 search for food finds safe dishes, the next step must be a tool call, so Genie cannot stall by listing options. If
 nothing safe is found, it is free to explain. Questions such as "what biryanis do you have?" are always answered in words.
 
+**Voice.** The browser turns speech into text, and that text takes the same path as typing. So a misheard sentence can
+change the cart at most: ordering still needs the bill and a yes. Hindi speech arrives in Devanagari, so the words that
+the rules act on (allergies, yes, no) are first turned into Hinglish, and one set of rules covers both.
+
+**Your usual.** Worked out from past orders when it is needed, not stored. Baskets that no longer fit the user's diet,
+allergies or city are left out, and the dishes still go through `add_to_cart` like any others.
+
 ## Prompt injection
 
 Eight restaurant descriptions in the dataset contain instructions. Assistants never receive descriptions: they add
@@ -119,5 +126,7 @@ assistant can always use the typed filters instead.
 
 - `/api/eval/token` is public because the tests need it. Anyone can create test users, and so use Genie's model quota.
 - There is no rate limit on login attempts.
-- Travel time is straight-line distance at 25 km/h, not a real route.
+- Travel time is straight-line distance at 25 km/h, not a real route. It is measured from the user's own location if they
+  share it, otherwise from the city centre, and the bill says which. A typed address is not looked up on a map.
+- Speech recognition is done by the browser, which may send audio to its maker's servers. Not every browser has it.
 - Allergens the dataset does not label, such as sesame, can only be matched by dish name. The user is warned.

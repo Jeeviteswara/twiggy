@@ -19,7 +19,12 @@ also create an account with your own diet, allergies and address. See [ARCHITECT
 | Deployment | Live on Vercel (Singapore) with Neon Postgres |
 | M6 Evals | Done: 45 of 45, no safety violations |
 | G1 Streaming and tool trace | Done |
+| G2 Memory of past orders | Done: "my usual", worked out from past orders and checked against today's profile |
 | G3 Live order tracking | Done (server-sent events) |
+| Bonus: voice | Done: speech in and out, in browsers with speech recognition (Chrome, Edge) |
+| Bonus: Hinglish | Done: Hinglish and Hindi script, including allergies and "haan" |
+| Bonus: time of day | Done: the first suggestions change with the time |
+| Bonus: group orders | Not built |
 
 ## Run locally
 
@@ -103,7 +108,7 @@ The first start creates the tables and loads the dataset. `python -m scripts.che
 python -m evals.run
 ```
 
-Runs all 40 sample intents plus 5 of our own (`evals/extra_cases.json`) end to end with the real model. Scoring checks
+Runs all 40 sample intents plus 7 of our own (`evals/extra_cases.json`) end to end with the real model. Scoring checks
 facts such as the cart, the orders and the tools called; no second model judges the answers. If a city does not have
 the dish asked for, saying so counts as correct. Use `--resume` to continue after a rate limit.
 
@@ -148,3 +153,4 @@ The model varies, so a later run may score a little lower. Full answers for ever
 | 24 Dec | Claude | Wrote 30 hard tests for the MCP server; one found lost cart updates when tool calls arrive in parallel, fixed with a lock |
 | 24 Dec | Claude | Probed the server with messy wording; found that "seafood" or "ghee" allergies and "no peanuts or dairy" were not fully understood. Fixed, with 30 more tests |
 | 24 Dec | Claude | Wrote 15 more cases before changing anything: 4 of 15 passed. Moved the reading of requests into its own module, fixed the causes, then checked with 45 new phrases, which found more mistakes, also fixed |
+| 24 Dec | Claude | Added voice, Hindi script, usual orders, exact location and bill buttons; checked in a browser with a simulated microphone and location |

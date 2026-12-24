@@ -41,7 +41,7 @@ def _clean_profile(data: dict) -> dict:
         lat, lng = rules.CITY_CENTRES[city]
     elif not all(isinstance(v, (int, float)) for v in (lat, lng)) or \
             rules.distance_km(lat, lng, *rules.CITY_CENTRES[city]) > 60:
-        raise TwiggyError("INVALID_LOCATION", f"lat and lng must be a point in {city}")
+        raise TwiggyError("INVALID_LOCATION", f"That location is not in {city}. Choose the right city, or remove the location.")
     address = str(data.get("address") or "").strip()
     if not address or address.startswith("City centre, "):  # our own placeholder follows the city
         address = f"City centre, {city}"
@@ -113,10 +113,15 @@ def user_for_token(token: str) -> dict:
     return user
 
 
+def profile_view(user: dict) -> dict:
+    """`exact_location` is false while delivery times are measured from the city centre."""
+    return {**user, "exact_location": (user["lat"], user["lng"]) != rules.CITY_CENTRES[user["city"]]}
+
+
 def update_profile(user: dict, changes: dict) -> dict:
     allowed = {"name", "diet", "allergens", "budget", "address", "city", "lat", "lng"}
     merged = {k: user[k] for k in allowed} | {k: v for k, v in changes.items() if k in allowed}
-    if "city" in changes and not {"lat", "lng"} <= changes.keys():
+    if changes.get("city", user["city"]) != user["city"] and not {"lat", "lng"} <= changes.keys():
         merged["lat"] = merged["lng"] = None  # old coordinates belong to the old city
     profile = _clean_profile(merged)
     row = {**profile, "allergens": json.dumps(profile["allergens"])}

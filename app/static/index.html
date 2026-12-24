@@ -41,8 +41,15 @@
     <section class="chat" aria-label="Chat with Genie">
       <div id="messages" class="messages" aria-live="polite"></div>
       <form id="composer" class="composer">
-        <input id="message" aria-label="Message to Genie" placeholder="Something spicy under ₹300, in 30 minutes" maxlength="1000" autocomplete="off">
-        <button class="primary">Send</button>
+        <input id="message" aria-label="Message to Genie" placeholder="What would you like to eat?" maxlength="1000" autocomplete="off">
+        <span id="voice" class="voice" hidden>
+          <button type="button" id="mic" class="mic" aria-pressed="false">Speak</button>
+          <select id="voice-language" aria-label="Language you speak">
+            <option value="en-IN">English</option>
+            <option value="hi-IN">हिन्दी</option>
+          </select>
+        </span>
+        <button class="primary" id="send">Send</button>
       </form>
     </section>
     <aside class="bill" id="bill" aria-label="Your cart"></aside>
@@ -74,6 +81,12 @@
       <select name="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select>
     </label>
     <label>Delivery address <input name="address" autocomplete="street-address"></label>
+    <div class="location">
+      <input type="hidden" name="lat"><input type="hidden" name="lng">
+      <p class="small" data-location-status role="status"></p>
+      <button type="button" class="link" data-locate>Use my current location</button>
+      <button type="button" class="link" data-unlocate hidden>Remove location</button>
+    </div>
   </template>
   <script src="/static/app.js" type="module"></script>
 </body>

@@ -211,6 +211,30 @@ def list_orders(user: dict) -> list[dict]:
             "SELECT * FROM orders WHERE user_id = ? ORDER BY placed_at DESC LIMIT 20", (user["id"],))]
 
 
+def usual(user: dict) -> list[dict]:
+    """What the user orders most, per restaurant, best first. Cancelled orders do not count.
+
+    Dishes that no longer fit the user's diet, allergies or city are left out.
+    """
+    with transaction() as db:
+        past = db.all("SELECT restaurant_id, items FROM orders WHERE user_id = ? AND cancelled_at IS NULL "
+                      "ORDER BY placed_at DESC LIMIT 50", (user["id"],))
+    times: dict[tuple, int] = {}  # keeps the newest first, which decides ties
+    for order in past:
+        basket = tuple(sorted((i["dish_id"], i["quantity"]) for i in json.loads(order["items"])))
+        times[basket] = times.get(basket, 0) + 1
+    result, seen = [], set()
+    for basket, count in sorted(times.items(), key=lambda item: -item[1]):
+        dishes = [(get_dish(dish_id), quantity) for dish_id, quantity in basket]
+        restaurant = get_restaurant(dishes[0][0]["restaurant_id"])
+        if restaurant["id"] in seen or any(order_problem(user, d, restaurant) for d, _ in dishes):
+            continue
+        seen.add(restaurant["id"])
+        result.append({"restaurant_name": restaurant["name"], "times": count,
+                       "items": [{"dish_id": d["id"], "name": d["name"], "quantity": q} for d, q in dishes]})
+    return result[:5]
+
+
 def cancel_order(user: dict, order_id: str) -> dict:
     if not order_id:
         raise TwiggyError("ORDER_NOT_FOUND", "An order id is needed to cancel.", 404)

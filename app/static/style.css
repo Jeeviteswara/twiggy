@@ -55,6 +55,13 @@ nav { display: flex; gap: 1.2rem; flex-wrap: wrap; }
 .trace .refused { color: var(--chilli); }
 .trace .refused::before { background: var(--chilli); }
 @keyframes pulse { to { opacity: .3; } }
+.composer .primary { flex: none; }
+.voice { display: flex; gap: .3rem; flex: none; }
+.voice select { width: auto; padding-inline: .4rem; }
+.mic { border: 2px solid var(--peacock); color: var(--peacock); font-weight: 700; border-radius: 6px; padding: .5rem .9rem; }
+.mic[aria-pressed="true"] { background: var(--chilli); border-color: var(--chilli); color: #fff; }
+.location { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+.location p { flex-basis: 100%; margin: 0; }
 .composer { display: flex; gap: .6rem; padding: 1rem 1.5rem; max-width: 39rem; width: 100%; margin: 0 auto; }
 
 .bill { align-self: start; margin: 0 1.5rem; max-height: calc(100dvh - 5rem); overflow-y: auto; background: var(--bill); color: var(--bill-ink); padding: 1.3rem 1.3rem 2rem;
@@ -68,6 +75,7 @@ nav { display: flex; gap: 1.2rem; flex-wrap: wrap; }
 .bill .total td { border-top: 2px dashed currentColor; font-weight: 700; font-size: 1.25rem; padding-top: .6rem; }
 .bill .warning { font-weight: 700; }
 .bill .primary { background: var(--bill-ink); width: 100%; margin-top: .6rem; }
+.bill .link { margin-top: .8rem; }
 .stages { list-style: none; padding: 0; margin: .8rem 0; }
 .stages li { opacity: .45; }
 .stages .reached { opacity: 1; }
@@ -85,5 +93,8 @@ dialog form { display: grid; gap: .9rem; }
   .bill { grid-row: 2; margin: 0 1rem .5rem; max-height: 38dvh; padding: .8rem 1rem 1.3rem; justify-self: stretch; }
   .chat { border-radius: 0; }
   .messages, .composer { padding-inline: 1rem; }
+  .composer { flex-wrap: wrap; }
+  .composer > input { flex: 1 1 100%; }
+  .voice { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .trace .running::before { animation: none; } }

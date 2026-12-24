@@ -9,6 +9,8 @@ const make = (tag, className, text) => {
 
 let token = localStorage.getItem("twiggy_token");
 let watching = null; // order id whose live updates we are following
+let profile = null;
+let shownCart = null; // the cart on the bill, or null while the bill shows an order
 
 // ---------- talking to the server ----------
 
@@ -43,16 +45,23 @@ async function listen(response, onEvent) {
 
 function showCart(cart, { warnings = [], address, askYes = false } = {}) {
   const bill = $("bill");
+  shownCart = cart;
   bill.replaceChildren(make("h2", "", cart.restaurant_name ?? "Your cart"));
   if (!cart.items.length) {
     bill.append(make("p", "", "Nothing here yet. Ask Genie for a dish and it will show up on this bill."));
     return;
   }
   bill.append(itemsTable(cart.items, cart.total));
-  bill.append(make("p", "", `Arrives in about ${cart.eta_minutes} minutes`));
+  const from = profile && !profile.exact_location ? `, measured from the centre of ${profile.city}` : "";
+  bill.append(make("p", "", `Arrives in about ${cart.eta_minutes} minutes${from}`));
   if (address) bill.append(make("p", "", `To ${address}`));
   for (const warning of warnings) bill.append(make("p", "warning", warning));
-  if (askYes) bill.append(yesButton("Yes, place the order"));
+  bill.append(askYes ? sayButton("Yes, place the order", "Yes") : sayButton("Review and order", "Review my order"));
+  const empty = make("button", "link", "Empty cart");
+  empty.addEventListener("click", async () => {
+    try { showCart(await api("DELETE", "/api/cart")); } catch (error) { showError(error); }
+  });
+  bill.append(empty);
 }
 
 function itemsTable(items, total) {
@@ -69,16 +78,24 @@ function itemsTable(items, total) {
   return table;
 }
 
-function yesButton(label) {
+/** A button that says something to Genie, so it goes through the same checks as typing it. */
+function sayButton(label, message) {
   const button = make("button", "primary", label);
-  button.addEventListener("click", () => send("Yes"));
+  button.addEventListener("click", () => send(message));
   return button;
 }
 
 const STAGES = { PLACED: "Order placed", ACCEPTED: "Accepted", PREPARING: "Being cooked", OUT_FOR_DELIVERY: "On the way", DELIVERED: "Delivered" };
+const NEWS = {
+  ACCEPTED: (place) => `${place} has accepted your order.`,
+  PREPARING: (place) => `${place} is cooking your food now.`,
+  OUT_FOR_DELIVERY: (place) => `Your food has left ${place} and is on its way.`,
+  DELIVERED: () => "Your order has been delivered. Enjoy your meal!",
+};
 
 function showOrder(order) {
   const bill = $("bill");
+  shownCart = null;
   bill.replaceChildren(make("h2", "", order.restaurant_name));
   if (order.status === "CANCELLED") bill.append(make("p", "warning", "Cancelled"));
   else {
@@ -100,9 +117,7 @@ async function follow(order) {
     await listen(await request("GET", `/api/orders/${order.order_id}/events`), (update) => {
       if (watching !== order.order_id) return;
       showOrder(update);
-      if (update.status !== last && STAGES[update.status]) {
-        addMessage("genie", `${STAGES[update.status]}: your order from ${update.restaurant_name}.`);
-      }
+      if (update.status !== last && NEWS[update.status]) addMessage("genie", NEWS[update.status](update.restaurant_name));
       last = update.status;
     });
   } catch { /* The connection dropped. Asking Genie "where is my order" picks it up again. */ }
@@ -124,15 +139,32 @@ function addMessage(from, text) {
   return addToChat(row);
 }
 
-function showStarters() {
+const showError = (error) => addToChat(make("div", "error", error.message));
+
+/** Ideas that fit the time of day where the user is. */
+function ideas() {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 11) return ["Idli for breakfast", "A masala dosa, not too spicy"];
+  if (hour >= 11 && hour < 16) return ["A light lunch under ₹300", "Something spicy under ₹300 in 30 minutes"];
+  if (hour >= 16 && hour < 19) return ["An evening snack under ₹150", "Pani puri for two"];
+  return ["Something spicy under ₹300 in 30 minutes", "Biryani for two"];
+}
+
+async function showStarters() {
   const box = make("div", "starters");
   box.append(make("h2", "", "What are you hungry for?"));
-  for (const text of ["Something spicy under ₹300 in 30 minutes", "A light lunch, not too heavy", "Dosa for two", "Something nice"]) {
-    const button = make("button", "", text);
-    button.addEventListener("click", () => send(text));
-    box.append(button);
-  }
+  const offer = (label, message = label) => {
+    const button = make("button", "", label);
+    button.addEventListener("click", () => send(message));
+    return button;
+  };
+  for (const text of [...ideas(), "Kuch teekha khana hai", "Something nice"]) box.append(offer(text));
   addToChat(box);
+  const [usual] = await api("GET", "/api/orders/usual").catch(() => []);
+  if (usual) {
+    const items = usual.items.map((i) => `${i.quantity} × ${i.name}`).join(", ");
+    box.querySelector("h2").after(offer(`Your usual: ${items} from ${usual.restaurant_name}`, "My usual, please"));
+  }
 }
 
 const DOING = {
@@ -149,12 +181,14 @@ function describe({ name, arguments: args = {} }) {
   return filters.length ? `${label}: ${filters.join(", ")}` : label;
 }
 
-async function send(text) {
-  const button = $("composer").querySelector("button");
+async function send(text, { spoken = false } = {}) {
+  const button = $("send");
   if (!text.trim() || button.disabled) return;
   button.disabled = true;
   document.querySelector(".starters")?.remove();
-  document.querySelectorAll("#bill .primary").forEach((b) => b.remove()); // an old "yes" must not be reused
+  document.querySelectorAll("#bill button").forEach((b) => b.remove()); // an old "yes" must not be reused
+  stopTalking();
+  let billChanged = false;
   addMessage("user", text);
   let reply = null, trace = null, step = null;
   const thinking = addToChat(make("ul", "trace"));
@@ -178,14 +212,18 @@ async function send(text) {
         step.textContent += event.state === "done" ? `. ${event.summary}` : `. Stopped: ${event.message}`;
       }
     },
-    cart(event) { watching = null; showCart(event.cart); },
-    preview({ preview }) { showCart(preview, { warnings: preview.warnings, address: preview.address, askYes: true }); },
-    confirm_again({ reasons }) {
-      for (const reason of reasons) $("bill").append(make("p", "warning", reason));
-      $("bill").append(yesButton("Yes, I’m sure"));
+    cart(event) { watching = null; billChanged = true; showCart(event.cart); },
+    preview({ preview }) {
+      billChanged = true;
+      showCart(preview, { warnings: preview.warnings, address: preview.address, askYes: true });
     },
-    order(event) { follow(event.order); },
-    error(event) { addToChat(make("div", "error", event.message)); },
+    confirm_again({ reasons }) {
+      billChanged = true;
+      for (const reason of reasons) $("bill").append(make("p", "warning", reason));
+      $("bill").append(sayButton("Yes, I’m sure", "Yes"));
+    },
+    order(event) { billChanged = true; follow(event.order); },
+    error: showError,
     restart() { reply?.remove(); reply = null; },
     waiting(event) { thinking.firstChild.textContent = event.message; },
     done() {},
@@ -204,23 +242,111 @@ async function send(text) {
     on.error(error);
   }
   thinking.remove();
+  if (!billChanged && shownCart) showCart(shownCart); // bring the buttons back
+  if (spoken && reply) talk(reply.textContent);
   button.disabled = false;
   $("message").focus();
 }
 
+// ---------- voice ----------
+// The browser turns speech into text and back. What was heard goes to Genie like typed text,
+// so ordering still needs the bill and a yes.
+
+const SpeechRecognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
+const speech = SpeechRecognition ? new SpeechRecognition() : null;
+let listening = false;
+
+function stopTalking() { window.speechSynthesis?.cancel(); }
+
+function talk(text) {
+  if (!window.speechSynthesis) return;
+  const words = new SpeechSynthesisUtterance(text.replace(/₹\s?(\d+(?:,\d+)*)/g, "$1 rupees").replace(/ETA/g, "delivery time"));
+  words.lang = $("voice-language").value;
+  words.voice = speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-") === words.lang) ?? null;
+  speechSynthesis.speak(words);
+}
+
+function setListening(on) {
+  listening = on;
+  $("mic").setAttribute("aria-pressed", on);
+  $("mic").textContent = on ? "Listening" : "Speak";
+}
+
+if (speech) {
+  $("voice").hidden = false;
+  speech.interimResults = true;
+  speech.addEventListener("result", (event) => {
+    const heard = [...event.results].map((r) => r[0].transcript).join("");
+    $("message").value = heard;
+    if (event.results[event.results.length - 1].isFinal) {
+      $("message").value = "";
+      send(heard, { spoken: true });
+    }
+  });
+  speech.addEventListener("error", ({ error }) => {
+    const problem = {
+      "not-allowed": "The microphone is blocked. Allow it in your browser’s address bar, then try again.",
+      "no-speech": "I didn’t hear anything. Press Speak and try again.",
+      "audio-capture": "No microphone was found.",
+      network: "Your browser’s speech service can’t be reached. Please type instead.",
+    }[error];
+    if (problem) showError({ message: problem });
+  });
+  speech.addEventListener("end", () => setListening(false));
+  $("mic").addEventListener("click", () => {
+    if (listening) { speech.stop(); return; }
+    if ($("send").disabled) return;
+    stopTalking(); // or Genie would hear itself
+    speech.lang = $("voice-language").value;
+    speech.start();
+    setListening(true);
+  });
+}
+
 // ---------- account ----------
+
+function showLocation(container) {
+  const [lat, lng] = ["lat", "lng"].map((name) => container.querySelector(`[name=${name}]`).value);
+  const known = lat !== "" && lng !== "";
+  container.querySelector("[data-location-status]").textContent = known
+    ? "Delivery times are measured from your location."
+    : "Delivery times are measured from the city centre.";
+  container.querySelector("[data-unlocate]").hidden = !known;
+}
+
+function setLocation(container, lat = "", lng = "") {
+  container.querySelector("[name=lat]").value = lat;
+  container.querySelector("[name=lng]").value = lng;
+  showLocation(container);
+}
+
+function locate(container) {
+  const status = container.querySelector("[data-location-status]");
+  if (!navigator.geolocation) { status.textContent = "This browser can’t share a location."; return; }
+  status.textContent = "Finding you";
+  navigator.geolocation.getCurrentPosition(
+    ({ coords }) => setLocation(container, coords.latitude.toFixed(5), coords.longitude.toFixed(5)),
+    () => { status.textContent = "Location is blocked or unavailable. Delivery times will use the city centre."; },
+    { timeout: 15000 });
+}
 
 function fillProfile(container, profile = {}) {
   container.replaceChildren($("profile-template").content.cloneNode(true));
   for (const field of container.querySelectorAll("input, select")) {
     const value = profile[field.name];
+    if (["lat", "lng"].includes(field.name) && !profile.exact_location) continue;
     if (value !== undefined && value !== null) field.value = Array.isArray(value) ? value.join(", ") : value;
   }
+  container.querySelector("[data-locate]").addEventListener("click", () => locate(container));
+  container.querySelector("[data-unlocate]").addEventListener("click", () => setLocation(container));
+  container.querySelector("[name=city]").addEventListener("change", () => setLocation(container));
+  showLocation(container);
 }
 
 function readForm(form) {
   const data = Object.fromEntries(new FormData(form));
   if ("allergens" in data) data.allergens = data.allergens.split(",").map((a) => a.trim()).filter(Boolean);
+  for (const key of ["lat", "lng"]) if (key in data) data[key] = data[key] ? Number(data[key]) : null;
   if ("budget" in data) data.budget = data.budget ? Number(data.budget) : null;
   return data;
 }
@@ -228,18 +354,23 @@ function readForm(form) {
 async function enter(newToken) {
   token = newToken;
   localStorage.setItem("twiggy_token", token);
-  const [past, cart] = await Promise.all([api("GET", "/api/chat"), api("GET", "/api/cart")]);
+  const [past, cart, [latest], me] = await Promise.all(
+    ["/api/chat", "/api/cart", "/api/orders", "/api/profile"].map((path) => api("GET", path)));
+  profile = me;
   $("welcome").hidden = true;
   $("app").hidden = false;
   $("messages").replaceChildren();
   past.forEach((m) => addMessage(m.role === "user" ? "user" : "genie", m.text));
   if (!past.length) showStarters();
   showCart(cart);
+  // After a reload, pick up an order that is still on its way.
+  if (!cart.items.length && latest && !["DELIVERED", "CANCELLED"].includes(latest.status)) follow(latest);
   $("message").focus();
 }
 
 function logOut() {
-  token = watching = null;
+  token = watching = profile = shownCart = null;
+  stopTalking();
   localStorage.removeItem("twiggy_token");
   $("app").hidden = true;
   $("welcome").hidden = false;
@@ -272,17 +403,19 @@ $("guest").addEventListener("click", async () => {
 
 $("open-profile").addEventListener("click", async () => {
   try {
-    fillProfile($("profile-fields"), await api("GET", "/api/profile"));
+    profile = await api("GET", "/api/profile");
+    fillProfile($("profile-fields"), profile);
     $("profile-error").textContent = "";
     $("profile").showModal();
-  } catch (error) { addToChat(make("div", "error", error.message)); }
+  } catch (error) { showError(error); }
 });
 $("close-profile").addEventListener("click", () => $("profile").close());
 $("profile-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   try {
-    await api("PATCH", "/api/profile", readForm(event.target));
+    profile = await api("PATCH", "/api/profile", readForm(event.target));
     $("profile").close();
+    if (shownCart) showCart(await api("GET", "/api/cart")); // the delivery time may have changed
   } catch (error) { $("profile-error").textContent = error.message; }
 });
 
@@ -291,13 +424,14 @@ $("new-chat").addEventListener("click", async () => {
     await api("DELETE", "/api/chat");
     $("messages").replaceChildren();
     showStarters();
-  } catch (error) { addToChat(make("div", "error", error.message)); }
+    if (shownCart) showCart(shownCart);
+  } catch (error) { showError(error); }
 });
 $("log-out").addEventListener("click", logOut);
 $("composer").addEventListener("submit", (event) => {
   event.preventDefault();
   const text = $("message").value;
-  if (!text.trim() || event.target.querySelector("button").disabled) return;
+  if (!text.trim() || $("send").disabled) return;
   $("message").value = "";
   send(text);
 });

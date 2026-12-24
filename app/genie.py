@@ -31,6 +31,7 @@ THE USER
 Name: {name}. City: {city}. Diet: {diet}. Allergies: {allergens}. Default budget per order: {budget}.
 Cart now: {cart}
 Waiting for the user's yes: {waiting}
+Their usual orders, most frequent first: {usual}
 
 ASK OR ACT
 Act when the message gives anything to search for: a dish, cuisine, diet, occasion, spice level, price or time.
@@ -48,6 +49,8 @@ ORDERING
 3. preview_order, in the same turn. Then say what is in the cart, the total, the ETA and any warnings, and ask for a yes.
 4. place_order only after the user answers yes to that preview. If it asks for a second confirmation, say the amount
    and ask again. After any change to the cart, preview again.
+For "my usual" or "same as last time", take the first usual order above, or the one from the restaurant they name. Add each
+dish with its id and quantity, then preview. If there is none, say so and ask what they would like.
 Only say an order is placed if place_order returned PLACED.
 
 SAFETY
@@ -58,6 +61,8 @@ alternative, use the "alternatives" in the search result or search again first. 
 
 # ---------- what the user's words allow ----------
 
+_REVIEW = re.compile(r"\b(?:review|place|confirm) (?:my |the |this )?order\b|\b(?:show|see|view|get) (?:me )?(?:my |the )?bill\b"
+                     r"|\bcheck ?out\b|\bbill (?:dikhao|batao)\b")
 _YES = re.compile(r"^(yes|yep|yeah|yup|ya|ok|okay|sure|confirm|confirmed|go ahead|proceed|place it|place the order|"
                   r"order it|do it|haan|han|haa|ji|theek hai|thik hai|kar do)\b")
 _NOT_A_PLAIN_YES = re.compile(r"\?|\b(no|not|don'?t|but|wait|change|instead|cancel|stop|nahi|nahin|mat|make|swap|add|"
@@ -66,16 +71,22 @@ _NOT_A_PLAIN_YES = re.compile(r"\?|\b(no|not|don'?t|but|wait|change|instead|canc
 
 def said_yes(text: str) -> bool:
     """Strict on purpose: 'yes but make it two' is an edit, not permission."""
-    text = text.strip().lower().replace("’", "'")
+    text = rules.romanise(text).strip().lower().replace("’", "'")
     return len(text.split()) <= 8 and bool(_YES.match(text)) and not _NOT_A_PLAIN_YES.search(text)
 
 
-_DIET = re.compile(r"\b(?:i am|i'm|im|we are|we're)\s+(?:a\s+|pure\s+)*(vegetarian|vegan|veg|jain|eggetarian)\b")
+_DIET = re.compile(r"\b(?:i am|i'm|im|we are|we're|main)\s+(?:a\s+|pure\s+)*(vegetarian|vegan|veg|jain|eggetarian)\b")
+
+
+def wants_bill(text: str) -> bool:
+    """ "Show my bill" and "place the order" ask for the preview, not for a chat about it."""
+    text = rules.romanise(text).lower().replace("’", "'")
+    return bool(_REVIEW.search(text)) and not re.search(r"\b(?:no|not|don'?t|cancel|nahi|mat)\b", text)
 
 
 def stated_limits(text: str) -> tuple[str | None, list[str]]:
     """Diet and allergens the user mentions in a message."""
-    text = text.lower().replace("’", "'")
+    text = rules.romanise(text).lower().replace("’", "'")
     diet = _DIET.search(text)
     diet = diet.group(1).replace("vegan", "veg") if diet else None  # vegan also avoids dairy and egg, below
     return diet, rules.avoided_allergens(text)
@@ -323,6 +334,7 @@ async def run_turn(app, token: str, user: dict, text: str, emit) -> dict:
         async with Client(streamable_http_client("http://twiggy.internal/mcp", http_client=http)) as client:
             tools = _tools_for_model((await client.list_tools()).tools)
             system = {"role": "system", "content": await run_in_threadpool(_prompt, user, chat)}
+            cart_items = (await run_in_threadpool(orders.view_cart, user))["items"]
             turn = _Turn(user, chat, text, client, emit)
             rewrites = 0
             for step in range(MAX_STEPS):
@@ -331,6 +343,8 @@ async def run_turn(app, token: str, user: dict, text: str, emit) -> dict:
                 if step == 0 and chat["pending"] and said_yes(text):
                     # A plain yes to the preview just shown: ordering is the only thing left to do.
                     offered, must_act = [t for t in tools if t["function"]["name"] == "place_order"], True
+                elif step == 0 and wants_bill(text) and cart_items:
+                    offered, must_act = [t for t in tools if t["function"]["name"] == "preview_order"], True
                 async for kind, *data in llm.stream_chat([system, *chat["messages"]], offered, must_act):
                     if kind == "text":
                         emit({"type": "text", "text": data[0]})
@@ -381,6 +395,11 @@ async def _run_call(turn: _Turn, call: dict) -> str:
     return await turn.run_tool(call["function"]["name"], arguments)
 
 
+def _usual_line(usual: dict) -> str:
+    items = ", ".join(f"{i['quantity']} x {i['name']} ({i['dish_id']})" for i in usual["items"])
+    return f"{items} from {usual['restaurant_name']}, ordered {usual['times']} times"
+
+
 def _prompt(user: dict, chat: dict) -> str:
     cart = orders.view_cart(user)
     items = ", ".join(f"{i['quantity']} x {i['name']} ({i['dish_id']}, ₹{i['price']} each)" for i in cart["items"])
@@ -390,6 +409,7 @@ def _prompt(user: dict, chat: dict) -> str:
         allergens=", ".join(profile["allergens"]) or "none",
         budget=f"₹{user['budget']}" if user["budget"] else "not set",
         cart=f"{items} from {cart['restaurant_name']}, total ₹{cart['total']}" if items else "empty",
+        usual="; ".join(map(_usual_line, orders.usual(user))) or "none yet",
         waiting="yes, the preview has been shown" if chat["pending"] else "no")
 
 

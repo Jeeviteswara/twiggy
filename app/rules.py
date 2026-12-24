@@ -85,6 +85,29 @@ def normalise_allergens(values) -> list[str]:
     return sorted(result)
 
 
+# Speech recognition in Hindi writes Devanagari. Only words that the rules act on are listed.
+_DEVANAGARI = {
+    "मूंगफली": "moongphali", "मूँगफली": "moongphali", "दूध": "doodh", "दही": "dahi", "पनीर": "paneer", "घी": "ghee",
+    "अंडे": "ande", "अंडा": "anda", "अण्डा": "anda", "गेहूं": "wheat", "गेहूँ": "wheat", "मैदा": "maida", "आटा": "atta",
+    "झींगा": "jhinga", "झींगे": "jhinga", "काजू": "kaju", "बादाम": "badam", "सोया": "soya", "नट्स": "nuts",
+    "ग्लूटेन": "gluten", "डेयरी": "dairy", "एलर्जी": "allergy", "बिना": "bina", "नहीं": "nahi", "नही": "nahi", "मत": "mat",
+    "से": "se", "हाँ": "haan", "हां": "haan", "जी": "ji", "ठीक": "theek", "है": "hai", "यस": "yes", "ओके": "ok",
+    "कर": "kar", "दो": "do", "दीजिए": "do", "ऑर्डर": "order", "रुको": "stop", "रद्द": "cancel", "लेकिन": "but", "और": "aur",
+    "शाकाहारी": "vegetarian", "जैन": "jain", "तीखा": "teekha", "तीखी": "teekhi", "मीठा": "meetha", "प्याज": "pyaz",
+    "प्याज़": "pyaz", "लहसुन": "lehsun", "डोसा": "dosa", "बिरयानी": "biryani", "इडली": "idli", "थाली": "thali", "मसाला": "masala",
+    "के": "ke", "अंदर": "andar", "मुझे": "mujhe", "कुछ": "kuch", "चाहिए": "chahiye", "खाना": "khana", "बिल": "bill", "दिखाओ": "dikhao",
+    "मैं": "main", "हूं": "hoon", "हूँ": "hoon",
+}
+
+
+def romanise(text: str) -> str:
+    """ "बिना मूंगफली" becomes "bina moongphali", so one set of rules covers both scripts."""
+    if not re.search(r"[\u0900-\u097f]", text):
+        return text
+    digits = str.maketrans("०१२३४५६७८९", "0123456789")
+    return re.sub(r"[\u0900-\u097f]+", lambda m: _DEVANAGARI.get(m[0], m[0]), text.translate(digits)).replace("।", ".")
+
+
 _ITEM = "(?:" + "|".join(sorted(
     {a.replace("_", "[ -]?") for a in KNOWN_ALLERGENS | set(ALLERGEN_ALIASES)}, key=len, reverse=True)) + ")(?:e?s)?"
 # In "no peanuts, egg fried rice please" the egg is part of a dish. A later item in a list only counts
@@ -94,7 +117,7 @@ _JOIN = r"(?:\s*[,/&]\s*|\s+)(?:(?:and|or|nor|&)\s+)?(?:(?:no|any|without)\s+)?"
 AVOID = re.compile(
     rf"\b(?:no|without|avoid|exclude|bina|hate|dislike|don'?t like|anything but|except|other than|hold the|allergic to|allergy to|can'?t (?:eat|have)|cannot (?:eat|have)|"
     rf"don'?t (?:eat|want))\s+(?:any\s+|all\s+)?(?P<after>{_ITEM}\b(?:{_JOIN}{_NEXT})*)"
-    rf"|\b(?P<before>{_ITEM}(?:{_JOIN}{_ITEM})*)[\s-]*(?:free|allergy|allergies|allergic|(?:se|ki) allergy|intoleran(?:t|ce)|sensitive)\b"
+    rf"|\b(?P<before>{_ITEM}(?:{_JOIN}{_ITEM})*)[\s-]*(?:free|allergy|allergies|allergic|(?:se|ki) allergy|nahin?|mat|intoleran(?:t|ce)|sensitive)\b"
     rf"|\b(?P<less>egg[\s-]?less|non[\s-]?dairy|co?eliac(?: disease)?)\b")
 _ITEM_ONLY = re.compile(rf"\b{_ITEM}\b")
 _VEGAN = re.compile(r"\bvegan\b")
@@ -102,7 +125,7 @@ _VEGAN = re.compile(r"\bvegan\b")
 
 def avoided_allergens(text: str) -> list[str]:
     """Allergens a text says to avoid: "no peanuts or dairy", "gluten and soy free", "vegan"."""
-    text = text.lower().replace("\u2019", "'")
+    text = romanise(text).lower().replace("\u2019", "'")
     words = [word for match in AVOID.finditer(text)
              for word in ([{"e": "egg", "n": "dairy", "c": "gluten"}[match["less"][0]]] if match["less"]
                           else _ITEM_ONLY.findall(match["after"] or match["before"]))]

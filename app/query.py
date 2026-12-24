@@ -19,7 +19,7 @@ nearby by from around just hungry craving very really minute min mins place rest
 style rs rupee inr come comes what today tonight now there have available hi hey hello love d ll half full kg piece pcs
 one us town city medium extra
 kid child children son daughter wife husband mother father mom dad family friend guest office party team
-ek de bhej bhejo
+ek de bhej bhejo main hoon nahi
 kuch kuchh mujhe muje chahiye khana khane ke ki ka ko se mein me andar aur ya bhi hai do dena mangwa mangwao mangao karo
 kardo kar wala wali accha acha bhai""".split())
 SAME_WORD = {"idly": "idli", "biriyani": "biryani"}
@@ -122,7 +122,7 @@ def _named_restaurant(words: list[str]) -> tuple[str | None, list[str]]:
 
 
 def read(query: str) -> Request:
-    text = re.sub(r"(?<=\d),(?=\d{2,3}\b)", "", query.lower().replace("\u2019", "'"))  # ₹1,000 is one number
+    text = re.sub(r"(?<=\d),(?=\d{2,3}\b)", "", rules.romanise(query).lower().replace("\u2019", "'"))  # ₹1,000 is one number
     request = Request(exclude_allergens=rules.avoided_allergens(text))
     text = rules.AVOID.sub(" ", text)
 

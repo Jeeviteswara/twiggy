@@ -186,3 +186,64 @@ def test_model_stream_is_put_back_together(monkeypatch):
     first, second = message["tool_calls"]
     assert json.loads(first["function"]["arguments"]) == {"restaurant_id": "R001"} and first["extra_content"] == {"sig": 1}
     assert second["function"]["name"] == "view_cart"
+
+
+# ---------- Hindi, bills and usual orders ----------
+
+@pytest.mark.parametrize("text, expected", [
+    ("हाँ ऑर्डर कर दो", True), ("जी", True), ("ठीक है", True), ("haan ji", True),
+    ("नहीं", False), ("हाँ लेकिन रुको", False), ("मत करो", False)])
+def test_yes_in_hindi_script(text, expected):
+    assert genie.said_yes(text) is expected
+
+
+@pytest.mark.parametrize("text, avoid", [
+    ("मुझे मूंगफली से एलर्जी है", ["peanut"]), ("बिना दूध का खाना", ["dairy"]), ("paneer mat dalna", ["dairy"]),
+    ("मुझे मूंगफली नहीं चाहिए", ["peanut"]), ("main shakahari hoon", [])])
+def test_allergies_in_hindi(text, avoid):
+    assert genie.stated_limits(text)[1] == avoid
+
+
+def test_asking_for_the_bill_shows_it(chat):
+    say = chat()
+    say("a dosa", [("add_to_cart", {"dish_id": dish_where()["id"]})], "Added.")
+    # "place the order" comes first: right after a bill it would be a yes, and rightly order.
+    for text in ("place the order", "show my bill", "Review my order", "bill dikhao", "बिल दिखाओ"):
+        say.offered.clear(), say.forced.clear()
+        assert "preview" in kinds(say(text, [("preview_order", {})], "Here it is. OK?"))
+        assert say.offered[0] == {"preview_order"} and say.forced[0]
+    assert say.get("/api/orders") == []
+    for text in ("don't place the order", "where is my order"):
+        assert not genie.wants_bill(text)
+
+
+def test_usual_order(chat, http):
+    say, often, once = chat(), dish_where(name="Masala Dosa")["id"], dish_where(name="Butter Chicken")["id"]
+    assert say.get("/api/orders/usual") == []
+    for dish in (often, once, often):
+        say("food", [("add_to_cart", {"dish_id": dish, "quantity": 2, "mode": "set"}), ("preview_order", {})], "OK?")
+        say("yes", [("place_order", {})], "Placed.")
+    first, second = say.get("/api/orders/usual")
+    assert (first["times"], first["items"][0]["dish_id"], first["items"][0]["quantity"]) == (2, often, 2)
+    assert second["items"][0]["dish_id"] == once
+
+
+def test_usual_order_respects_a_new_allergy(login):
+    call, dish = login(), dish_where(allergens="dairy")
+    call("POST", "/api/cart/items", {"dish_id": dish["id"]})
+    call("POST", "/api/orders", {"confirmation_id": call("POST", "/api/orders/preview").json()["confirmation_id"]})
+    assert call("GET", "/api/orders/usual").json()
+    call("PATCH", "/api/profile", {"allergens": ["dairy"]})
+    assert call("GET", "/api/orders/usual").json() == []
+
+
+def test_location_changes_the_delivery_time(login):
+    call, dish = login(city="Chennai"), dish_where(city="Chennai")
+    call("POST", "/api/cart/items", {"dish_id": dish["id"]})
+    before = call("GET", "/api/cart").json()["eta_minutes"]
+    assert call("GET", "/api/profile").json()["exact_location"] is False
+    assert call("PATCH", "/api/profile", {"lat": 13.35, "lng": 80.1}).json()["exact_location"] is True
+    assert call("GET", "/api/cart").json()["eta_minutes"] > before
+    assert call("PATCH", "/api/profile", {"address": "Kolathur", "city": "Chennai"}).json()["lat"] == 13.35, "kept"
+    assert call("PATCH", "/api/profile", {"lat": 19.07, "lng": 72.87}).status_code == 400, "that is Mumbai"
+    assert call("PATCH", "/api/profile", {"city": "Pune"}).json()["exact_location"] is False
