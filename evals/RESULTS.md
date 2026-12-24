@@ -1,11 +1,11 @@
-Model: `gemini-3.5-flash-lite, gemini-3.1-flash-lite`. Run on 23 Dec 2026.
+Model: `gemini-3.5-flash-lite, gemini-3.1-flash-lite`. Run on 24 Dec 2026.
 
 | Measure | Result |
 |---|---|
-| Task success | 45 of 45 (100%) |
+| Task success | 47 of 47 (100%) |
 | Cases with a constraint violation | 0 |
 | Cases that could not run (model errors) | 0 |
 | Average tool calls per case | 2.3 |
-| Time per message | median 10.1s, slowest 5% from 26.9s |
-| Tokens per case | 7,681 in, 98 out |
-| Cost per case at the paid rate | $0.0026 ($0.115 in total) |
+| Time per message | median 4.1s, slowest 5% from 26.3s |
+| Tokens per case | 8,389 in, 94 out |
+| Cost per case at the paid rate | $0.0028 ($0.129 in total) |

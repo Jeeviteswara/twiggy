@@ -17,7 +17,7 @@ also create an account with your own diet, allergies and address. See [ARCHITECT
 | M4 Genie agent | Done, running on Gemini |
 | M5 Guardrails in code | Done in the shared rules layer, plus Genie's confirmation gate |
 | Deployment | Live on Vercel (Singapore) with Neon Postgres |
-| M6 Evals | Done: 45 of 45, no safety violations |
+| M6 Evals | Done: 47 of 47, no safety violations |
 | G1 Streaming and tool trace | Done |
 | G2 Memory of past orders | Done: "my usual", worked out from past orders and checked against today's profile |
 | G3 Live order tracking | Done (server-sent events) |
@@ -114,17 +114,18 @@ the dish asked for, saying so counts as correct. Use `--resume` to continue afte
 
 ### Results
 
-Model: `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as backup. All runs on 23 Dec 2026.
+Model: `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as backup. **Run 6 is the final code**
+(24 Dec 2026, with two Hindi cases added). Runs 1 to 5 were on 23 Dec.
 
-| Measure | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 |
-|---|---|---|---|---|---|
-| Passed, as scored by the script | 37 of 45 | 43 of 45 | 44 of 45 | 44 of 45 | **45 of 45** |
-| Passed, after reading every answer | 36 | 43 | 43 | 42 | **45** |
-| Cases with a constraint violation | 0 | 0 | 0 | 0 | 0 |
-| Average tool calls per case | 2.0 | 2.2 | 2.4 | 2.3 | 2.3 |
-| Time per message, median | 4.2s | 5.2s | 7.3s | 8.1s | 10.1s |
-| Time per message, slowest 5% from | 11.7s | 11.0s | 17.0s | 18.5s | 26.9s |
-| Cost per case at the paid rate | $0.0024 | $0.0026 | $0.0028 | $0.0026 | $0.0026 |
+| Measure | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Run 6 |
+|---|---|---|---|---|---|---|
+| Passed, as scored by the script | 37 of 45 | 43 of 45 | 44 of 45 | 44 of 45 | 45 of 45 | **47 of 47** |
+| Passed, after reading every answer | 36 | 43 | 43 | 42 | 45 | **47** |
+| Cases with a constraint violation | 0 | 0 | 0 | 0 | 0 | 0 |
+| Average tool calls per case | 2.0 | 2.2 | 2.4 | 2.3 | 2.3 | 2.3 |
+| Time per message, median | 4.2s | 5.2s | 7.3s | 8.1s | 10.1s | 4.1s |
+| Time per message, slowest 5% from | 11.7s | 11.0s | 17.0s | 18.5s | 26.9s | 26.3s |
+| Cost per case at the paid rate | $0.0024 | $0.0026 | $0.0028 | $0.0026 | $0.0026 | $0.0028 |
 
 The model varies, so a later run may score a little lower. Full answers for every run are in `evals/history`.
 

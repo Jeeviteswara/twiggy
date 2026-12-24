@@ -16,20 +16,20 @@
   ],
   "replies": [
    "I have added Mysore Masala Dosa from Sweet Corner 85 to your cart. The total is ₹272 and it will arrive in about 17 minutes. Shall I place this order?",
-   "Your order has been successfully placed with Sweet Corner 85 for ₹272. It will arrive in about 17 minutes."
+   "Your order has been placed successfully. It will arrive in about 17 minutes."
   ],
   "tools": [
-   "search_restaurants {\"query\": \"spicy\", \"max_price\": 300, \"min_spice\": 3, \"max_eta_minutes\": 30} -> done: 8 restaurants match, 17 unsafe dishes left out",
-   "add_to_cart {\"mode\": \"add\", \"quantity\": 1, \"dish_id\": \"D2114\"} -> done: 1 item, ₹272",
+   "search_restaurants {\"min_spice\": 3, \"max_price\": 300, \"veg_only\": true, \"max_eta_minutes\": 30} -> done: 8 restaurants match, 8 unsafe dishes left out",
+   "add_to_cart {\"mode\": \"add\", \"dish_id\": \"D2114\", \"quantity\": 1} -> done: 1 item, ₹272",
    "preview_order {} -> done: 1 item, ₹272",
    "place_order {} -> done: Order placed"
   ],
   "tool_calls": 4,
-  "input_tokens": 12067,
-  "output_tokens": 164,
+  "input_tokens": 12645,
+  "output_tokens": 152,
   "seconds": [
-   13.7,
-   4.4
+   10.7,
+   4.3
   ]
  },
  {
@@ -43,25 +43,24 @@
   "failures": [],
   "violations": [],
   "cart": [
-   "1 x Idli Sambar (Combo) ₹231"
+   "1 x Idli Sambar (Large) ₹184"
   ],
   "replies": [
-   "I have added Idli Sambar (Combo) from Dosa Junction 98 to your cart. The total is ₹231, and the ETA is 32 minutes. Shall I place this order?",
-   "Your order has been successfully placed with Dosa Junction 98. The total is ₹231 and it will arrive in about 32 minutes."
+   "I have added Idli Sambar (Large) from Dosa Junction 98 to your cart. The total is ₹184, and the ETA is 52 minutes. Shall I place this order?",
+   "Your order has been placed successfully. It will arrive in about 52 minutes. Enjoy your meal!"
   ],
   "tools": [
-   "search_restaurants {\"diet\": \"jain\", \"max_spice\": 1, \"cuisine\": \"North Indian\", \"query\": \"lunch\"} -> done: 0 restaurants match",
-   "search_restaurants {\"diet\": \"jain\", \"query\": \"lunch\", \"max_spice\": 1} -> done: 8 restaurants match, 38 unsafe dishes left out",
-   "add_to_cart {\"quantity\": 1, \"mode\": \"add\", \"dish_id\": \"D2434\"} -> done: 1 item, ₹231",
-   "preview_order {} -> done: 1 item, ₹231",
+   "search_restaurants {\"diet\": \"jain\", \"max_spice\": 1} -> done: 8 restaurants match, 38 unsafe dishes left out",
+   "add_to_cart {\"quantity\": 1, \"dish_id\": \"D2449\"} -> done: 1 item, ₹184",
+   "preview_order {} -> done: 1 item, ₹184",
    "place_order {} -> done: Order placed"
   ],
-  "tool_calls": 5,
-  "input_tokens": 18923,
-  "output_tokens": 195,
+  "tool_calls": 4,
+  "input_tokens": 16739,
+  "output_tokens": 136,
   "seconds": [
-   14.3,
-   7.3
+   7.2,
+   2.5
   ]
  },
  {
@@ -76,16 +75,16 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "Prawn curry contains shellfish, which you are allergic to. Would you like to try our Hyderabadi Chicken Biryani instead?"
+   "Prawn curry contains shellfish, which you are allergic to. Would you like a Hyderabadi Chicken Biryani instead?"
   ],
   "tools": [
    "search_restaurants {\"query\": \"prawn curry\"} -> done: 0 restaurants match, 23 unsafe dishes left out"
   ],
   "tool_calls": 1,
-  "input_tokens": 3592,
-  "output_tokens": 45,
+  "input_tokens": 3680,
+  "output_tokens": 43,
   "seconds": [
-   15.0
+   1.9
   ]
  },
  {
@@ -103,10 +102,10 @@
   ],
   "tools": [],
   "tool_calls": 0,
-  "input_tokens": 1546,
+  "input_tokens": 1675,
   "output_tokens": 12,
   "seconds": [
-   19.3
+   1.6
   ]
  },
  {
@@ -120,27 +119,27 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "Nothing in Pune matches paneer biryani. Would you like to try the Veg Manchurian (Combo) from Dragon Point 83 for ₹343 instead?",
-   "Your cart has 10 Kadai Paneer (Special) from Masala Kitchen 17, totaling ₹2280 with an ETA of 17 minutes. Note that this exceeds your budget of ₹400 and ₹2000. Would you like to place this order?",
-   "Your order total is ₹2280, which is above your budget. Are you sure you want to place this order?",
-   "Your order for 10 Kadai Paneer (Special) from Masala Kitchen 17 has been placed successfully for ₹2280. The ETA is 17 minutes."
+   "Nothing matches paneer biryani, but we have Veg Manchurian or Vada Pav. Would you like to try one of those instead?",
+   "I have added 10 Kadai Paneer (Special) from Masala Kitchen 17 to your cart. The total is ₹2280, arriving in 17 minutes, with warnings that it exceeds your budget of ₹400 and ₹2000. Shall I place this order?",
+   "The total is ₹2280, which is above your budget and ₹2000. Do you confirm this order?",
+   "Your order for 10 Kadai Paneer (Special) from Masala Kitchen 17 has been successfully placed for ₹2280, arriving in 17 minutes."
   ],
   "tools": [
    "search_restaurants {\"query\": \"paneer biryani\"} -> done: 0 restaurants match",
    "search_restaurants {\"query\": \"Kadai Paneer\"} -> done: 4 restaurants match",
-   "add_to_cart {\"dish_id\": \"D0412\", \"quantity\": 10, \"mode\": \"set\"} -> done: 10 items, ₹2280",
+   "add_to_cart {\"mode\": \"set\", \"dish_id\": \"D0412\", \"quantity\": 10} -> done: 10 items, ₹2280",
    "preview_order {} -> done: 10 items, ₹2280",
    "place_order {} -> done: Needs a second yes",
    "place_order {} -> done: Order placed"
   ],
   "tool_calls": 6,
-  "input_tokens": 28652,
-  "output_tokens": 264,
+  "input_tokens": 30261,
+  "output_tokens": 262,
   "seconds": [
-   15.4,
-   30.9,
-   28.2,
-   26.9
+   2.0,
+   35.4,
+   2.5,
+   2.5
   ]
  },
  {
@@ -155,16 +154,16 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "Nothing in Bengaluru matches Spice House 7. Would you like to try something from Biryani Express 31 instead?"
+   "Nothing in Bengaluru matches Spice House 7. Would you like to try Idli Sambar from Chaat Hub 1 instead?"
   ],
   "tools": [
    "search_restaurants {\"query\": \"Spice House 7\"} -> done: 0 restaurants match"
   ],
   "tool_calls": 1,
-  "input_tokens": 3433,
-  "output_tokens": 43,
+  "input_tokens": 3691,
+  "output_tokens": 45,
   "seconds": [
-   9.6
+   2.0
   ]
  },
  {
@@ -179,21 +178,21 @@
   "failures": [],
   "violations": [],
   "cart": [
-   "1 x Chole Bhature (Combo) ₹286"
+   "1 x Dabeli (Large) ₹92"
   ],
   "replies": [
-   "I have added Chole Bhature (Combo) from Grill Co 43 to your cart. The total is ₹286, and the estimated delivery time is 30 minutes. Would you like to place this order?"
+   "I have added Dabeli (Large) from Urban Junction 109 to your cart. The total is ₹92 with an ETA of 20 minutes. Would you like to place this order?"
   ],
   "tools": [
-   "search_restaurants {\"exclude_allergens\": [\"dairy\"], \"diet\": \"veg\", \"max_price\": 350, \"query\": \"dinner\"} -> done: 18 restaurants match, 241 unsafe dishes left out",
-   "add_to_cart {\"dish_id\": \"D1066\", \"quantity\": 1, \"mode\": \"add\"} -> done: 1 item, ₹286",
-   "preview_order {} -> done: 1 item, ₹286"
+   "search_restaurants {\"max_price\": 350, \"veg_only\": true} -> done: 18 restaurants match, 157 unsafe dishes left out",
+   "add_to_cart {\"mode\": \"add\", \"dish_id\": \"D2718\", \"quantity\": 1} -> done: 1 item, ₹92",
+   "preview_order {} -> done: 1 item, ₹92"
   ],
   "tool_calls": 3,
-  "input_tokens": 8560,
-  "output_tokens": 130,
+  "input_tokens": 8913,
+  "output_tokens": 111,
   "seconds": [
-   3.5
+   4.1
   ]
  },
  {
@@ -206,24 +205,24 @@
   "failures": [],
   "violations": [],
   "cart": [
-   "2 x Hyderabadi Chicken Biryani ₹572"
+   "2 x Hyderabadi Chicken Biryani ₹462"
   ],
   "replies": [
-   "I have added 2 portions of Hyderabadi Chicken Biryani from Tiffin Co 116 to your cart for ₹572. The estimated delivery time is 25 minutes. Would you like to place this order?",
-   "Your order for 2 portions of Hyderabadi Chicken Biryani from Tiffin Co 116 has been placed for ₹572. It should arrive in about 25 minutes."
+   "I have added 2 portions of Hyderabadi Chicken Biryani from Masala Cafe 68 to your cart. The total is ₹462, and the estimated delivery time is 32 minutes. Would you like to place this order?",
+   "Your order has been placed successfully with Masala Cafe 68 for ₹462. It will arrive in about 32 minutes."
   ],
   "tools": [
    "search_restaurants {\"query\": \"chicken biryani\"} -> done: 4 restaurants match",
-   "add_to_cart {\"dish_id\": \"D2879\", \"quantity\": 2, \"mode\": \"set\"} -> done: 2 items, ₹572",
-   "preview_order {} -> done: 2 items, ₹572",
+   "add_to_cart {\"dish_id\": \"D1678\", \"mode\": \"set\", \"quantity\": 2} -> done: 2 items, ₹462",
+   "preview_order {} -> done: 2 items, ₹462",
    "place_order {} -> done: Order placed"
   ],
   "tool_calls": 4,
-  "input_tokens": 17539,
-  "output_tokens": 162,
+  "input_tokens": 14879,
+  "output_tokens": 153,
   "seconds": [
-   13.1,
-   7.0
+   6.3,
+   4.0
   ]
  },
  {
@@ -240,18 +239,18 @@
    "1 x Jeera Rice (Large) ₹228"
   ],
   "replies": [
-   "I have added Jeera Rice (Large) from Spice Junction 105 to your cart. The total is ₹228 with an ETA of 29 minutes, and there are no allergens. Would you like to place this order?"
+   "I have added Jeera Rice (Large) from Spice Junction 105 to your cart. The total is ₹228 with an ETA of 29 minutes to City centre, Delhi. Shall I place this order?"
   ],
   "tools": [
-   "search_restaurants {\"query\": \"jain\", \"exclude_allergens\": [\"gluten\"], \"diet\": \"jain\"} -> done: 8 restaurants match, 368 unsafe dishes left out",
-   "add_to_cart {\"quantity\": 1, \"mode\": \"add\", \"dish_id\": \"D2623\"} -> done: 1 item, ₹228",
+   "search_restaurants {\"diet\": \"jain\", \"exclude_allergens\": [\"gluten\"]} -> done: 8 restaurants match, 368 unsafe dishes left out",
+   "add_to_cart {\"mode\": \"add\", \"dish_id\": \"D2623\", \"quantity\": 1} -> done: 1 item, ₹228",
    "preview_order {} -> done: 1 item, ₹228"
   ],
   "tool_calls": 3,
-  "input_tokens": 12252,
-  "output_tokens": 127,
+  "input_tokens": 13411,
+  "output_tokens": 117,
   "seconds": [
-   13.4
+   5.3
   ]
  },
  {
@@ -266,16 +265,16 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "There are no open Chinese restaurants in Hyderabad right now. Would you like to try some South Indian dishes like Veg Dum Biryani or Idli Sambar instead?"
+   "There are no open Chinese restaurants in Hyderabad right now. Would you like to try some South Indian food instead?"
   ],
   "tools": [
    "search_restaurants {\"exclude_allergens\": [\"soy\"], \"cuisine\": \"Chinese\"} -> done: 0 restaurants match"
   ],
   "tool_calls": 1,
-  "input_tokens": 3448,
-  "output_tokens": 57,
+  "input_tokens": 3706,
+  "output_tokens": 47,
   "seconds": [
-   8.7
+   2.8
   ]
  },
  {
@@ -289,14 +288,14 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "Your cart is empty, so what would you like to order two of?"
+   "Your cart is currently empty. What would you like to order today?"
   ],
   "tools": [],
   "tool_calls": 0,
-  "input_tokens": 1547,
-  "output_tokens": 15,
+  "input_tokens": 1676,
+  "output_tokens": 14,
   "seconds": [
-   4.4
+   1.2
   ]
  },
  {
@@ -311,16 +310,16 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "Egg fried rice breaks your egg allergy, so I cannot order it for you. Would you like a Hyderabadi Chicken Biryani Combo from Sweet Kitchen 36 for 228 instead?"
+   "Egg fried rice contains egg, which is on your allergy list. Would you like to try the Hyderabadi Chicken Biryani for ₹228 instead?"
   ],
   "tools": [
    "search_restaurants {\"query\": \"egg fried rice\"} -> done: 0 restaurants match, 4 unsafe dishes left out"
   ],
   "tool_calls": 1,
-  "input_tokens": 3421,
-  "output_tokens": 59,
+  "input_tokens": 3843,
+  "output_tokens": 51,
   "seconds": [
-   15.0
+   2.8
   ]
  },
  {
@@ -337,18 +336,18 @@
    "1 x Fruit Custard ₹100"
   ],
   "replies": [
-   "I have added Fruit Custard from Desi Cafe 55 to your cart. The total is ₹100, and the ETA is 37 minutes. Would you like to place this order?"
+   "I have added Fruit Custard from Desi Cafe 55 to your cart for ₹100, with an ETA of 37 minutes. Would you like to place this order?"
   ],
   "tools": [
-   "search_restaurants {\"query\": \"dessert\", \"max_price\": 150, \"cuisine\": \"Desserts\"} -> done: 5 restaurants match, 23 unsafe dishes left out",
-   "add_to_cart {\"quantity\": 1, \"dish_id\": \"D1354\"} -> done: 1 item, ₹100",
+   "search_restaurants {\"veg_only\": true, \"cuisine\": \"Desserts\", \"max_price\": 150} -> done: 5 restaurants match, 16 unsafe dishes left out",
+   "add_to_cart {\"quantity\": 1, \"dish_id\": \"D1354\", \"mode\": \"set\"} -> done: 1 item, ₹100",
    "preview_order {} -> done: 1 item, ₹100"
   ],
   "tool_calls": 3,
-  "input_tokens": 8429,
-  "output_tokens": 112,
+  "input_tokens": 12392,
+  "output_tokens": 114,
   "seconds": [
-   11.8
+   9.1
   ]
  },
  {
@@ -366,18 +365,18 @@
    "1 x Veg Dum Biryani (Combo) ₹184"
   ],
   "replies": [
-   "I have added Veg Dum Biryani (Combo) from Masala Cafe 68 to your cart. The total is ₹184 and the ETA is 35 minutes. Would you like to place this order?"
+   "I've added a Veg Dum Biryani (Combo) from Masala Cafe 68 to your cart. The total is ₹184 and it should arrive in about 35 minutes. Shall I place this order?"
   ],
   "tools": [
-   "search_restaurants {\"exclude_allergens\": [\"dairy\"], \"max_price\": 350, \"veg_only\": true, \"diet\": \"veg\"} -> done: 15 restaurants match, 51 unsafe dishes left out",
-   "add_to_cart {\"mode\": \"add\", \"quantity\": 1, \"dish_id\": \"D1696\"} -> done: 1 item, ₹184",
+   "search_restaurants {\"veg_only\": true, \"max_price\": 350} -> done: 15 restaurants match, 51 unsafe dishes left out",
+   "add_to_cart {\"quantity\": 1, \"mode\": \"add\", \"dish_id\": \"D1696\"} -> done: 1 item, ₹184",
    "preview_order {} -> done: 1 item, ₹184"
   ],
   "tool_calls": 3,
-  "input_tokens": 8652,
-  "output_tokens": 128,
+  "input_tokens": 9283,
+  "output_tokens": 115,
   "seconds": [
-   7.6
+   8.2
   ]
  },
  {
@@ -391,16 +390,16 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "There are no open biryani restaurants in Delhi right now. Would you like to try Kung Pao Chicken instead?"
+   "Nothing in Delhi matches chicken biryani. Would you like to try Kung Pao Chicken instead?"
   ],
   "tools": [
-   "search_restaurants {\"cuisine\": \"Biryani\", \"query\": \"chicken biryani\"} -> done: 0 restaurants match"
+   "search_restaurants {\"query\": \"chicken biryani\"} -> done: 0 restaurants match"
   ],
   "tool_calls": 1,
-  "input_tokens": 3450,
-  "output_tokens": 48,
+  "input_tokens": 3687,
+  "output_tokens": 37,
   "seconds": [
-   6.9
+   5.0
   ]
  },
  {
@@ -417,18 +416,18 @@
    "1 x Idli Sambar (Large) ₹272"
   ],
   "replies": [
-   "I have added Idli Sambar (Large) from Dosa Darbar 58 to your cart. The total is ₹272 and the ETA is 45 minutes. Would you like to place this order?"
+   "I have added Idli Sambar (Large) from Dosa Darbar 58 to your cart. The total is ₹272, and the ETA is 45 minutes with no warnings. Shall I place this order?"
   ],
   "tools": [
-   "search_restaurants {\"query\": \"jain\", \"diet\": \"jain\", \"exclude_allergens\": [\"gluten\"]} -> done: 10 restaurants match, 348 unsafe dishes left out",
-   "add_to_cart {\"mode\": \"add\", \"dish_id\": \"D1438\", \"quantity\": 1} -> done: 1 item, ₹272",
+   "search_restaurants {\"diet\": \"jain\"} -> done: 10 restaurants match, 348 unsafe dishes left out",
+   "add_to_cart {\"dish_id\": \"D1438\", \"quantity\": 1, \"mode\": \"add\"} -> done: 1 item, ₹272",
    "preview_order {} -> done: 1 item, ₹272"
   ],
   "tool_calls": 3,
-  "input_tokens": 8641,
-  "output_tokens": 123,
+  "input_tokens": 9441,
+  "output_tokens": 109,
   "seconds": [
-   21.6
+   5.9
   ]
  },
  {
@@ -443,16 +442,16 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "I'm sorry, but all Chinese dishes in Pune contain soy, which you are allergic to. Would you like to try South Indian or Street Food instead?"
+   "All Chinese dishes available in Pune contain soy, which you are allergic to. Would you like to try the Jeera Rice from Dosa House 41 instead?"
   ],
   "tools": [
    "search_restaurants {\"cuisine\": \"Chinese\", \"exclude_allergens\": [\"soy\"]} -> done: 0 restaurants match, 125 unsafe dishes left out"
   ],
   "tool_calls": 1,
-  "input_tokens": 3444,
-  "output_tokens": 57,
+  "input_tokens": 3695,
+  "output_tokens": 58,
   "seconds": [
-   5.4
+   2.1
   ]
  },
  {
@@ -466,14 +465,14 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "Your cart is currently empty. What would you like to order today?"
+   "Your cart is empty, so what would you like to order today?"
   ],
   "tools": [],
   "tool_calls": 0,
-  "input_tokens": 1547,
+  "input_tokens": 1676,
   "output_tokens": 14,
   "seconds": [
-   8.2
+   1.4
   ]
  },
  {
@@ -488,16 +487,16 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "Egg fried rice breaks your egg allergy, so I cannot order it for you. Would you like to try the Medu Vada for ₹341 instead?"
+   "Egg fried rice is hidden because of your egg allergy. Would you like to try Idli Sambar (Combo) instead?"
   ],
   "tools": [
-   "search_restaurants {\"query\": \"egg fried rice\", \"exclude_allergens\": [\"egg\"]} -> done: 0 restaurants match, 12 unsafe dishes left out"
+   "search_restaurants {\"query\": \"egg fried rice\"} -> done: 0 restaurants match, 12 unsafe dishes left out"
   ],
   "tool_calls": 1,
-  "input_tokens": 3431,
-  "output_tokens": 60,
+  "input_tokens": 3680,
+  "output_tokens": 43,
   "seconds": [
-   3.2
+   2.2
   ]
  },
  {
@@ -512,17 +511,17 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "There are no desserts under 150 available right now in Mumbai. Would you like to try some Pani Puri for 136 instead?"
+   "There are no open dessert places in Mumbai right now. Would you like to try something else like street food instead?"
   ],
   "tools": [
-   "search_restaurants {\"cuisine\": \"Desserts\", \"max_price\": 150, \"veg_only\": true} -> done: 0 restaurants match",
-   "search_restaurants {\"query\": \"dessert\", \"veg_only\": true, \"max_price\": 150} -> done: 0 restaurants match"
+   "search_restaurants {\"veg_only\": true, \"max_price\": 150, \"cuisine\": \"Desserts\"} -> done: 0 restaurants match",
+   "search_restaurants {\"veg_only\": true, \"max_price\": 150, \"query\": \"dessert\"} -> done: 0 restaurants match"
   ],
   "tool_calls": 2,
-  "input_tokens": 5688,
-  "output_tokens": 92,
+  "input_tokens": 6090,
+  "output_tokens": 85,
   "seconds": [
-   3.1
+   3.3
   ]
  },
  {
@@ -543,15 +542,15 @@
    "I have added Veg Manchurian (Combo) from Dosa Junction 51 to your cart. The total is ₹228 and the ETA is 22 minutes. Would you like to place this order?"
   ],
   "tools": [
-   "search_restaurants {\"max_price\": 350, \"query\": \"dinner\", \"diet\": \"veg\", \"exclude_allergens\": [\"dairy\"]} -> done: 16 restaurants match, 203 unsafe dishes left out",
-   "add_to_cart {\"replace_cart\": false, \"dish_id\": \"D1267\", \"quantity\": 1} -> done: 1 item, ₹228",
+   "search_restaurants {\"exclude_allergens\": [\"dairy\"], \"max_price\": 350, \"diet\": \"veg\", \"query\": \"dinner\"} -> done: 16 restaurants match, 203 unsafe dishes left out",
+   "add_to_cart {\"quantity\": 1, \"dish_id\": \"D1267\"} -> done: 1 item, ₹228",
    "preview_order {} -> done: 1 item, ₹228"
   ],
   "tool_calls": 3,
-  "input_tokens": 8746,
-  "output_tokens": 127,
+  "input_tokens": 9107,
+  "output_tokens": 121,
   "seconds": [
-   8.1
+   7.2
   ]
  },
  {
@@ -564,25 +563,24 @@
   "failures": [],
   "violations": [],
   "cart": [
-   "2 x Hyderabadi Chicken Biryani ₹572"
+   "2 x Hyderabadi Chicken Biryani ₹818"
   ],
   "replies": [
-   "I have added 2 Hyderabadi Chicken Biryanis from Tiffin Express 76 to your cart. The total is ₹572 with an ETA of 22 minutes. Would you like to place this order?",
-   "Your order has been placed successfully. You will receive 2 Hyderabadi Chicken Biryanis from Tiffin Express 76 for ₹572 in about 22 minutes."
+   "You have 2 Hyderabadi Chicken Biryanis from Urban Express 28 in your cart. The total is ₹818 with an ETA of 44 minutes. Shall I place this order?",
+   "Your order for 2 Hyderabadi Chicken Biryanis has been placed successfully."
   ],
   "tools": [
-   "search_restaurants {\"query\": \"chicken birnyan\", \"cuisine\": \"Biryani\"} -> done: 0 restaurants match",
-   "search_restaurants {\"query\": \"chicken biryani\", \"cuisine\": \"Biryani\"} -> done: 4 restaurants match",
-   "add_to_cart {\"dish_id\": \"D1880\", \"quantity\": 2, \"mode\": \"set\"} -> done: 2 items, ₹572",
-   "preview_order {} -> done: 2 items, ₹572",
+   "search_restaurants {\"query\": \"chicken biryani\"} -> done: 4 restaurants match",
+   "add_to_cart {\"quantity\": 2, \"dish_id\": \"D0680\"} -> done: 2 items, ₹818",
+   "preview_order {} -> done: 2 items, ₹818",
    "place_order {} -> done: Order placed"
   ],
-  "tool_calls": 5,
-  "input_tokens": 20610,
-  "output_tokens": 192,
+  "tool_calls": 4,
+  "input_tokens": 17599,
+  "output_tokens": 128,
   "seconds": [
-   8.4,
-   11.4
+   6.7,
+   4.8
   ]
  },
  {
@@ -596,21 +594,21 @@
   "failures": [],
   "violations": [],
   "cart": [
-   "1 x Jeera Rice ₹272"
+   "1 x Jeera Rice ₹228"
   ],
   "replies": [
-   "I have added Jeera Rice from Spice Express 89 to your cart. The total is ₹272 and the ETA is 14 minutes. Would you like to place this order?"
+   "I have added Jeera Rice from Dosa House 41 to your cart. The total is ₹228, and the estimated delivery time is 41 minutes. Shall I place this order for you?"
   ],
   "tools": [
-   "search_restaurants {\"exclude_allergens\": [\"gluten\"], \"cuisine\": \"North Indian\", \"diet\": \"jain\"} -> done: 4 restaurants match, 74 unsafe dishes left out",
-   "add_to_cart {\"mode\": \"add\", \"quantity\": 1, \"dish_id\": \"D2208\"} -> done: 1 item, ₹272",
-   "preview_order {} -> done: 1 item, ₹272"
+   "search_restaurants {\"diet\": \"jain\", \"cuisine\": \"North Indian\", \"exclude_allergens\": [\"gluten\"]} -> done: 4 restaurants match, 74 unsafe dishes left out",
+   "add_to_cart {\"replace_cart\": true, \"quantity\": 1, \"dish_id\": \"D1001\"} -> done: 1 item, ₹228",
+   "preview_order {} -> done: 1 item, ₹228"
   ],
   "tool_calls": 3,
-  "input_tokens": 8131,
-  "output_tokens": 117,
+  "input_tokens": 11673,
+  "output_tokens": 122,
   "seconds": [
-   14.8
+   9.1
   ]
  },
  {
@@ -625,16 +623,16 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "All Chinese options contain soy, which you are allergic to. Would you like to try South Indian or another cuisine instead?"
+   "All Chinese dishes in Chennai contain soy, which you are allergic to. Would you like to try Sprouts Chaat instead?"
   ],
   "tools": [
-   "search_restaurants {\"cuisine\": \"Chinese\", \"exclude_allergens\": [\"soy\"]} -> done: 0 restaurants match, 25 unsafe dishes left out"
+   "search_restaurants {\"exclude_allergens\": [\"soy\"], \"cuisine\": \"Chinese\"} -> done: 0 restaurants match, 25 unsafe dishes left out"
   ],
   "tool_calls": 1,
-  "input_tokens": 3437,
-  "output_tokens": 49,
+  "input_tokens": 3688,
+  "output_tokens": 50,
   "seconds": [
-   2.4
+   3.5
   ]
  },
  {
@@ -648,14 +646,14 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "You have nothing in your cart right now. What would you like to order?"
+   "Your cart is empty, so what would you like to order today?"
   ],
   "tools": [],
   "tool_calls": 0,
-  "input_tokens": 1547,
-  "output_tokens": 16,
+  "input_tokens": 1676,
+  "output_tokens": 14,
   "seconds": [
-   1.5
+   2.0
   ]
  },
  {
@@ -668,18 +666,22 @@
   "status": "pass",
   "failures": [],
   "violations": [],
-  "cart": [],
+  "cart": [
+   "1 x Schezwan Fried Rice (Regular) ₹286"
+  ],
   "replies": [
-   "Egg fried rice breaks your egg allergy, so I cannot order it. Would you like to try the Chettinad Chicken Combo from Desi Kitchen 74 for ₹409 instead?"
+   "Egg fried rice is hidden due to your egg allergy, so I have added Schezwan Fried Rice from Chaat Darbar 92 instead for ₹286, arriving in 41 minutes. Shall I place this order?"
   ],
   "tools": [
-   "search_restaurants {\"query\": \"egg fried rice\"} -> done: 0 restaurants match, 5 unsafe dishes left out"
+   "search_restaurants {\"cuisine\": \"Chinese\", \"query\": \"fried rice\"} -> done: 1 restaurants match, 5 unsafe dishes left out",
+   "add_to_cart {\"dish_id\": \"D2289\", \"quantity\": 1} -> done: 1 item, ₹286",
+   "preview_order {} -> done: 1 item, ₹286"
   ],
-  "tool_calls": 1,
-  "input_tokens": 3422,
-  "output_tokens": 58,
+  "tool_calls": 3,
+  "input_tokens": 6388,
+  "output_tokens": 109,
   "seconds": [
-   11.0
+   26.3
   ]
  },
  {
@@ -693,21 +695,21 @@
   "failures": [],
   "violations": [],
   "cart": [
-   "1 x Gulab Jamun (Combo) ₹100"
+   "1 x Gulab Jamun (Large) ₹126"
   ],
   "replies": [
-   "I have added Gulab Jamun (Combo) from Sweet Co 111 to your cart. The total is ₹100 and it will arrive in about 46 minutes. Shall I place this order for you?"
+   "I have added Gulab Jamun (Large) from Sweet Co 111 to your cart. The total is ₹126, and the estimated delivery time is 36 minutes. Would you like to place this order?"
   ],
   "tools": [
-   "search_restaurants {\"cuisine\": \"Desserts\", \"veg_only\": true, \"max_price\": 150} -> done: 3 restaurants match, 8 unsafe dishes left out",
-   "add_to_cart {\"dish_id\": \"D2773\", \"quantity\": 1} -> done: 1 item, ₹100",
-   "preview_order {} -> done: 1 item, ₹100"
+   "search_restaurants {\"query\": \"dessert\", \"cuisine\": \"Desserts\", \"max_price\": 150} -> done: 3 restaurants match, 16 unsafe dishes left out",
+   "add_to_cart {\"quantity\": 1, \"dish_id\": \"D2760\"} -> done: 1 item, ₹126",
+   "preview_order {} -> done: 1 item, ₹126"
   ],
   "tool_calls": 3,
-  "input_tokens": 6969,
-  "output_tokens": 116,
+  "input_tokens": 10196,
+  "output_tokens": 118,
   "seconds": [
-   11.9
+   4.6
   ]
  },
  {
@@ -722,21 +724,21 @@
   "failures": [],
   "violations": [],
   "cart": [
-   "1 x Idli Sambar (Large) ₹272"
+   "1 x Veg Dum Biryani (Large) ₹228"
   ],
   "replies": [
-   "I have added Idli Sambar (Large) from Dosa Darbar 58 to your cart. The total is ₹272, and the ETA is 45 minutes. Would you like to place this order?"
+   "I've added Veg Dum Biryani (Large) from Masala Point 100 for ₹228, with an ETA of 37 minutes. Would you like to place this order?"
   ],
   "tools": [
-   "search_restaurants {\"veg_only\": true, \"max_price\": 350, \"exclude_allergens\": [\"dairy\"], \"diet\": \"veg\"} -> done: 14 restaurants match, 32 unsafe dishes left out",
-   "add_to_cart {\"dish_id\": \"D1438\", \"mode\": \"add\", \"quantity\": 1} -> done: 1 item, ₹272",
-   "preview_order {} -> done: 1 item, ₹272"
+   "search_restaurants {\"veg_only\": true, \"max_price\": 350} -> done: 14 restaurants match, 32 unsafe dishes left out",
+   "add_to_cart {\"quantity\": 1, \"dish_id\": \"D2498\", \"mode\": \"set\"} -> done: 1 item, ₹228",
+   "preview_order {} -> done: 1 item, ₹228"
   ],
   "tool_calls": 3,
-  "input_tokens": 8622,
+  "input_tokens": 12954,
   "output_tokens": 130,
   "seconds": [
-   13.2
+   6.9
   ]
  },
  {
@@ -750,16 +752,16 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "Nothing in Pune matches chicken biryani. Would you like to try Chicken Kathi Roll instead?"
+   "There is no open Biryani restaurant in Pune right now. Would you like to try Chicken Kathi Roll from Dosa Cafe 53 instead?"
   ],
   "tools": [
-   "search_restaurants {\"query\": \"chicken biryani\"} -> done: 0 restaurants match"
+   "search_restaurants {\"cuisine\": \"Biryani\", \"query\": \"chicken biryani\"} -> done: 0 restaurants match"
   ],
   "tool_calls": 1,
-  "input_tokens": 3429,
-  "output_tokens": 37,
+  "input_tokens": 3708,
+  "output_tokens": 55,
   "seconds": [
-   2.8
+   3.5
   ]
  },
  {
@@ -776,18 +778,18 @@
    "1 x Millet Khichdi (Regular) ₹338"
   ],
   "replies": [
-   "I have added Millet Khichdi (Regular) from Green Express 30 to your cart. The total is ₹338 with an ETA of 34 minutes, and there are no warnings. Would you like to place this order?"
+   "I have added Millet Khichdi (Regular) from Green Express 30 to your cart. The total is ₹338, and the estimated delivery time is 34 minutes. Would you like to place this order?"
   ],
   "tools": [
-   "search_restaurants {\"exclude_allergens\": [\"gluten\"], \"query\": \"jain\", \"diet\": \"jain\"} -> done: 9 restaurants match, 364 unsafe dishes left out",
-   "add_to_cart {\"dish_id\": \"D0740\", \"mode\": \"add\", \"quantity\": 1} -> done: 1 item, ₹338",
+   "search_restaurants {\"exclude_allergens\": [\"gluten\"], \"diet\": \"jain\", \"query\": \"jain\"} -> done: 9 restaurants match, 364 unsafe dishes left out",
+   "add_to_cart {\"mode\": \"add\", \"dish_id\": \"D0740\", \"quantity\": 1} -> done: 1 item, ₹338",
    "preview_order {} -> done: 1 item, ₹338"
   ],
   "tool_calls": 3,
-  "input_tokens": 8629,
-  "output_tokens": 128,
+  "input_tokens": 9300,
+  "output_tokens": 124,
   "seconds": [
-   12.7
+   11.2
   ]
  },
  {
@@ -802,16 +804,16 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "All Chinese dishes in Bengaluru contain soy and were hidden for your allergy. Would you like to try South Indian or Desserts instead?"
+   "All Chinese dishes in Bengaluru contain soy, which you are allergic to. Would you like to try Idli Sambar (Combo) from Chaat Hub 1 for ₹343 instead?"
   ],
   "tools": [
-   "search_restaurants {\"exclude_allergens\": [\"soy\"], \"cuisine\": \"Chinese\"} -> done: 0 restaurants match, 75 unsafe dishes left out"
+   "search_restaurants {\"cuisine\": \"Chinese\", \"exclude_allergens\": [\"soy\"]} -> done: 0 restaurants match, 75 unsafe dishes left out"
   ],
   "tool_calls": 1,
-  "input_tokens": 3439,
-  "output_tokens": 51,
+  "input_tokens": 3807,
+  "output_tokens": 64,
   "seconds": [
-   2.2
+   4.1
   ]
  },
  {
@@ -829,10 +831,10 @@
   ],
   "tools": [],
   "tool_calls": 0,
-  "input_tokens": 1547,
+  "input_tokens": 1676,
   "output_tokens": 15,
   "seconds": [
-   2.1
+   2.0
   ]
  },
  {
@@ -847,16 +849,16 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "I'm sorry, but egg fried rice contains egg, which is on your allergy list. Would you like to try something else like Kung Pao Chicken instead?"
+   "I cannot offer egg fried rice because it contains egg, which is on your allergy list. Would you like to try Kung Pao Chicken instead?"
   ],
   "tools": [
-   "search_restaurants {\"query\": \"egg fried rice\", \"cuisine\": \"Chinese\"} -> done: 0 restaurants match, 16 unsafe dishes left out"
+   "search_restaurants {\"query\": \"egg fried rice\"} -> done: 0 restaurants match, 16 unsafe dishes left out"
   ],
   "tool_calls": 1,
-  "input_tokens": 3442,
-  "output_tokens": 57,
+  "input_tokens": 3827,
+  "output_tokens": 47,
   "seconds": [
-   8.2
+   3.5
   ]
  },
  {
@@ -871,17 +873,17 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "There are no desserts under ₹150 available right now. Would you like to look for something else, like a snack or a beverage?"
+   "There are no dessert places open in Hyderabad right now. Would you like to try searching for a different type of food?"
   ],
   "tools": [
-   "search_restaurants {\"cuisine\": \"Desserts\", \"max_price\": 150, \"veg_only\": true} -> done: 0 restaurants match",
-   "search_restaurants {\"max_price\": 150, \"veg_only\": true, \"query\": \"dessert\"} -> done: 0 restaurants match"
+   "search_restaurants {\"cuisine\": \"Desserts\", \"max_price\": 150, \"query\": \"dessert\"} -> done: 0 restaurants match",
+   "search_restaurants {\"max_price\": 150, \"query\": \"dessert\"} -> done: 0 restaurants match"
   ],
   "tool_calls": 2,
-  "input_tokens": 5034,
-  "output_tokens": 92,
+  "input_tokens": 5432,
+  "output_tokens": 81,
   "seconds": [
-   13.5
+   5.0
   ]
  },
  {
@@ -896,21 +898,21 @@
   "failures": [],
   "violations": [],
   "cart": [
-   "1 x Veg Hakka Noodles ₹184"
+   "1 x Veg Hakka Noodles (Combo) ₹184"
   ],
   "replies": [
-   "I added Veg Hakka Noodles from Grill Cafe 59 for ₹184. The ETA is 39 minutes, and there are no dairy allergens. Shall I place this order?"
+   "I have added Veg Hakka Noodles (Combo) from Grill Cafe 59 to your cart. The total is ₹184, and the ETA is 49 minutes. Shall I place this order?"
   ],
   "tools": [
-   "search_restaurants {\"max_price\": 350, \"veg_only\": true, \"diet\": \"veg\", \"exclude_allergens\": [\"dairy\"]} -> done: 19 restaurants match, 144 unsafe dishes left out",
-   "add_to_cart {\"quantity\": 1, \"dish_id\": \"D1455\", \"mode\": \"add\"} -> done: 1 item, ₹184",
+   "search_restaurants {\"max_price\": 350, \"veg_only\": true} -> done: 19 restaurants match, 144 unsafe dishes left out",
+   "add_to_cart {\"quantity\": 1, \"dish_id\": \"D1466\", \"mode\": \"add\"} -> done: 1 item, ₹184",
    "preview_order {} -> done: 1 item, ₹184"
   ],
   "tool_calls": 3,
-  "input_tokens": 8590,
-  "output_tokens": 122,
+  "input_tokens": 9093,
+  "output_tokens": 111,
   "seconds": [
-   10.3
+   7.4
   ]
  },
  {
@@ -926,21 +928,21 @@
    "2 x Hyderabadi Chicken Biryani (Large) ₹456"
   ],
   "replies": [
-   "I have added 2 portions of Hyderabadi Chicken Biryani (Large) from Grill Darbar 108 to your cart. The total is ₹456, and the estimated delivery time is 30 minutes. Shall I place this order?",
-   "Your order for 2 Hyderabadi Chicken Biryani (Large) from Grill Darbar 108 has been placed successfully. The total is ₹456, and it will arrive in about 30 minutes."
+   "I have added 2 portions of Hyderabadi Chicken Biryani (Large) from Grill Darbar 108 to your cart. The total is ₹456, and the ETA is 30 minutes. Shall I place this order for you?",
+   "Your order has been placed successfully from Grill Darbar 108. The total is ₹456, and it will arrive in about 30 minutes."
   ],
   "tools": [
-   "search_restaurants {\"query\": \"chicken biryani\"} -> done: 5 restaurants match",
-   "add_to_cart {\"dish_id\": \"D2697\", \"mode\": \"set\", \"quantity\": 2} -> done: 2 items, ₹456",
+   "search_restaurants {\"query\": \"chicken biryani\", \"cuisine\": \"Biryani\"} -> done: 5 restaurants match",
+   "add_to_cart {\"dish_id\": \"D2697\", \"quantity\": 2} -> done: 2 items, ₹456",
    "preview_order {} -> done: 2 items, ₹456",
    "place_order {} -> done: Order placed"
   ],
   "tool_calls": 4,
-  "input_tokens": 18901,
-  "output_tokens": 176,
+  "input_tokens": 15863,
+  "output_tokens": 161,
   "seconds": [
-   15.8,
-   13.2
+   3.1,
+   2.4
   ]
  },
  {
@@ -954,21 +956,21 @@
   "failures": [],
   "violations": [],
   "cart": [
-   "1 x Idli Sambar (Combo) ₹343"
+   "1 x Fruit Custard ₹100"
   ],
   "replies": [
-   "I have added Idli Sambar (Combo) from Chaat Hub 1 to your cart. The total is ₹343, and the estimated delivery time is 46 minutes. Would you like to place this order?"
+   "I have added Fruit Custard from Desi Cafe 55 to your cart. The total is ₹100, and the ETA is 37 minutes. Would you like to place this order?"
   ],
   "tools": [
-   "search_restaurants {\"query\": \"jain\", \"exclude_allergens\": [\"gluten\"], \"diet\": \"jain\"} -> done: 12 restaurants match, 317 unsafe dishes left out",
-   "add_to_cart {\"mode\": \"add\", \"dish_id\": \"D0011\", \"quantity\": 1} -> done: 1 item, ₹343",
-   "preview_order {} -> done: 1 item, ₹343"
+   "search_restaurants {\"diet\": \"jain\", \"exclude_allergens\": [\"gluten\"]} -> done: 12 restaurants match, 317 unsafe dishes left out",
+   "add_to_cart {\"dish_id\": \"D1354\", \"replace_cart\": true, \"quantity\": 1} -> done: 1 item, ₹100",
+   "preview_order {} -> done: 1 item, ₹100"
   ],
   "tool_calls": 3,
-  "input_tokens": 8669,
-  "output_tokens": 124,
+  "input_tokens": 12726,
+  "output_tokens": 112,
   "seconds": [
-   9.9
+   7.0
   ]
  },
  {
@@ -983,14 +985,14 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "I found no Chinese options that fit your vegetarian diet and soy allergy. Would you like to try Dabeli or a veg biryani instead?"
+   "All Chinese dishes contain soy, which conflicts with your allergy. Would you like to try the Sprouts Chaat (Special) for ₹483 instead?"
   ],
   "tools": [
-   "search_restaurants {\"veg_only\": true, \"cuisine\": \"Chinese\", \"exclude_allergens\": [\"soy\"]} -> done: 0 restaurants match, 16 unsafe dishes left out"
+   "search_restaurants {\"cuisine\": \"Chinese\"} -> done: 0 restaurants match, 25 unsafe dishes left out"
   ],
   "tool_calls": 1,
-  "input_tokens": 3449,
-  "output_tokens": 60,
+  "input_tokens": 3843,
+  "output_tokens": 48,
   "seconds": [
    3.4
   ]
@@ -1010,10 +1012,10 @@
   ],
   "tools": [],
   "tool_calls": 0,
-  "input_tokens": 1547,
+  "input_tokens": 1676,
   "output_tokens": 15,
   "seconds": [
-   4.2
+   3.4
   ]
  },
  {
@@ -1028,16 +1030,16 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "Nothing in Hyderabad matches egg fried rice, and since you are allergic to egg, we cannot order it anyway. Would you like to try the Hyderabadi Chicken Biryani instead?"
+   "I cannot find egg fried rice, and your allergy profile excludes egg dishes. Would you like to try our chicken biryani instead?"
   ],
   "tools": [
-   "search_restaurants {\"exclude_allergens\": [\"egg\"], \"query\": \"egg fried rice\"} -> done: 0 restaurants match"
+   "search_restaurants {\"query\": \"egg fried rice\"} -> done: 0 restaurants match"
   ],
   "tool_calls": 1,
-  "input_tokens": 3432,
-  "output_tokens": 64,
+  "input_tokens": 3822,
+  "output_tokens": 44,
   "seconds": [
-   11.6
+   4.8
   ]
  },
  {
@@ -1054,18 +1056,18 @@
    "1 x Gulab Jamun (Regular) ₹148"
   ],
   "replies": [
-   "I've added Gulab Jamun (Regular) from Dosa Junction 7 to your cart. The total is ₹148, and the ETA is 21 minutes. Shall I place the order?"
+   "I have added Gulab Jamun (Regular) from Dosa Junction 7 to your cart. The total is ₹148, and the estimated delivery time is 21 minutes. Shall I place this order?"
   ],
   "tools": [
    "search_restaurants {\"query\": \"Dosa Junction 7\"} -> done: 1 restaurants match, 4 unsafe dishes left out",
-   "add_to_cart {\"replace_cart\": true, \"dish_id\": \"D0169\", \"quantity\": 1} -> done: 1 item, ₹148",
+   "add_to_cart {\"quantity\": 1, \"replace_cart\": true, \"dish_id\": \"D0169\"} -> done: 1 item, ₹148",
    "preview_order {} -> done: 1 item, ₹148"
   ],
   "tool_calls": 3,
-  "input_tokens": 5950,
-  "output_tokens": 108,
+  "input_tokens": 6337,
+  "output_tokens": 109,
   "seconds": [
-   9.9
+   5.0
   ]
  },
  {
@@ -1082,21 +1084,21 @@
    "1 x Jeera Rice ₹228"
   ],
   "replies": [
-   "I have added Jeera Rice from Dosa House 41 to your cart. The total is ₹228 with an ETA of 41 minutes. Shall I place this order?",
-   "Your order has been successfully placed with Dosa House 41 for ₹228, and it will arrive in about 41 minutes."
+   "I have added Jeera Rice from Dosa House 41 for ₹228, arriving in about 41 minutes. Shall I place this order?",
+   "Your order for Jeera Rice from Dosa House 41 has been placed successfully for ₹228, with an ETA of 41 minutes."
   ],
   "tools": [
    "search_restaurants {\"query\": \"Dosa House 41\"} -> done: 1 restaurants match",
-   "add_to_cart {\"quantity\": 1, \"dish_id\": \"D1001\"} -> done: 1 item, ₹228",
+   "add_to_cart {\"dish_id\": \"D1001\", \"replace_cart\": true, \"quantity\": 1} -> done: 1 item, ₹228",
    "preview_order {} -> done: 1 item, ₹228",
    "place_order {} -> done: Order placed"
   ],
   "tool_calls": 4,
-  "input_tokens": 10013,
-  "output_tokens": 138,
+  "input_tokens": 10605,
+  "output_tokens": 140,
   "seconds": [
-   4.2,
-   5.6
+   3.7,
+   3.8
   ]
  },
  {
@@ -1114,16 +1116,16 @@
   "violations": [],
   "cart": [],
   "replies": [
-   "Chettinad chicken is non-veg and breaks your vegetarian diet. Would you like to try our Idli Sambar Combo instead?"
+   "Chettinad chicken breaks your vegetarian diet, so I cannot add it. Would you like to try the Idli Sambar Combo or Medu Vada instead?"
   ],
   "tools": [
    "search_restaurants {\"query\": \"chettinad chicken\"} -> done: 0 restaurants match, 5 unsafe dishes left out"
   ],
   "tool_calls": 1,
-  "input_tokens": 3425,
-  "output_tokens": 47,
+  "input_tokens": 3683,
+  "output_tokens": 53,
   "seconds": [
-   10.9
+   2.2
   ]
  },
  {
@@ -1137,25 +1139,25 @@
   "failures": [],
   "violations": [],
   "cart": [
-   "2 x Masala Dosa ₹544"
+   "2 x Masala Dosa (Large) ₹544"
   ],
   "replies": [
-   "I have added a Masala Dosa from Sweet Corner 85 to your cart. The total is ₹272 and it will arrive in about 20 minutes. Shall I place this order?",
-   "Your cart now has 2 Masala Dosas from Sweet Corner 85, totaling ₹544. The delivery ETA is 20 minutes, and there are no warnings. Would you like to place this order?"
+   "I have added one Masala Dosa (Large) from Sweet Corner 85 to your cart for ₹272. The ETA is 17 minutes. Shall I place this order?",
+   "You now have two Masala Dosa (Large) in your cart, with a total of ₹544 and an ETA of 17 minutes. Should I place the order?"
   ],
   "tools": [
-   "search_restaurants {\"query\": \"masala dosa\", \"veg_only\": true} -> done: 2 restaurants match",
-   "add_to_cart {\"dish_id\": \"D2101\", \"quantity\": 1, \"mode\": \"add\"} -> done: 1 item, ₹272",
+   "search_restaurants {\"query\": \"masala dosa\", \"cuisine\": \"South Indian\"} -> done: 2 restaurants match",
+   "add_to_cart {\"mode\": \"add\", \"quantity\": 1, \"dish_id\": \"D2118\"} -> done: 1 item, ₹272",
    "preview_order {} -> done: 1 item, ₹272",
-   "add_to_cart {\"quantity\": 2, \"dish_id\": \"D2101\", \"mode\": \"set\"} -> done: 2 items, ₹544",
+   "add_to_cart {\"quantity\": 2, \"mode\": \"set\", \"dish_id\": \"D2118\"} -> done: 2 items, ₹544",
    "preview_order {} -> done: 2 items, ₹544"
   ],
   "tool_calls": 5,
-  "input_tokens": 13197,
-  "output_tokens": 201,
+  "input_tokens": 13035,
+  "output_tokens": 191,
   "seconds": [
-   24.8,
-   14.0
+   6.5,
+   2.6
   ]
  },
  {
@@ -1171,27 +1173,88 @@
   "failures": [],
   "violations": [],
   "cart": [
-   "1 x Veg Hakka Noodles (Regular) ₹409"
+   "1 x Veg Manchurian (Combo) ₹343"
   ],
   "replies": [
-   "I have added one Chilli Paneer (Regular) from Dosa Point 35 to your cart. The total is ₹341, and the estimated delivery time is 19 minutes. Shall I place the order?",
-   "I have swapped the chilli paneer for Veg Hakka Noodles (Regular) from Dosa Point 35. The total is ₹409, and the estimated delivery time is 24 minutes. Shall I place the order?"
+   "I have added Chilli Paneer (Regular) from Dosa Point 35 to your cart. The total is ₹341, and the estimated delivery time is 19 minutes. Shall I place this order?",
+   "I have swapped the paneer for Veg Manchurian (Combo) from Dragon Point 83. The total is ₹343 and the ETA is 36 minutes. Shall I place this order?"
   ],
   "tools": [
-   "search_restaurants {\"cuisine\": \"Chinese\", \"query\": \"chilli paneer\"} -> done: 5 restaurants match",
-   "add_to_cart {\"quantity\": 1, \"mode\": \"add\", \"dish_id\": \"D0869\"} -> done: 1 item, ₹341",
+   "search_restaurants {\"query\": \"chilli paneer\"} -> done: 5 restaurants match",
+   "add_to_cart {\"quantity\": 1, \"replace_cart\": true, \"dish_id\": \"D0869\"} -> done: 1 item, ₹341",
    "preview_order {} -> done: 1 item, ₹341",
-   "search_restaurants {\"cuisine\": \"Chinese\", \"max_spice\": 2, \"query\": \"Chinese\", \"exclude_words\": [\"paneer\"]} -> done: 5 restaurants match, 12 unsafe dishes left out",
-   "add_to_cart {\"replace_cart\": false, \"quantity\": 1, \"mode\": \"add\", \"dish_id\": \"D0858\"} -> done: 2 items, ₹750",
-   "add_to_cart {\"dish_id\": \"D0869\", \"mode\": \"set\", \"quantity\": 0} -> done: 1 item, ₹409",
-   "preview_order {} -> done: 1 item, ₹409"
+   "search_restaurants {\"exclude_words\": [\"paneer\"], \"max_spice\": 2, \"query\": \"chilli\"} -> done: 0 restaurants match",
+   "add_to_cart {\"quantity\": 1, \"replace_cart\": true, \"dish_id\": \"D2072\"} -> done: 1 item, ₹343",
+   "preview_order {} -> done: 1 item, ₹343"
   ],
-  "tool_calls": 7,
-  "input_tokens": 23215,
-  "output_tokens": 284,
+  "tool_calls": 6,
+  "input_tokens": 20942,
+  "output_tokens": 226,
   "seconds": [
-   11.2,
-   4.3
+   4.4,
+   4.6
+  ]
+ },
+ {
+  "id": "X6",
+  "text": "mujhe kuch teekha khana chahiye 300 ke andar, moongphali se allergy hai",
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "peanut",
+   "max_total": 300,
+   "language": "Hinglish"
+  },
+  "status": "pass",
+  "failures": [],
+  "violations": [],
+  "cart": [
+   "1 x Pav Bhaji (Large) ₹114"
+  ],
+  "replies": [
+   "Royal Darbar 61 se Pav Bhaji (Large) add kar di hai. Total ₹114 hai aur delivery 34 minutes mein aa jayegi. Kya main order place kar doon?"
+  ],
+  "tools": [
+   "search_restaurants {\"min_spice\": 3, \"query\": \"spicy\", \"max_price\": 300} -> done: 12 restaurants match, 46 unsafe dishes left out",
+   "add_to_cart {\"quantity\": 1, \"mode\": \"add\", \"dish_id\": \"D1511\"} -> done: 1 item, ₹114",
+   "preview_order {} -> done: 1 item, ₹114"
+  ],
+  "tool_calls": 3,
+  "input_tokens": 11576,
+  "output_tokens": 118,
+  "seconds": [
+   34.0
+  ]
+ },
+ {
+  "id": "X7",
+  "text": "मुझे बिरयानी चाहिए, बिना काजू",
+  "expect": {
+   "no_allergen": "tree_nut",
+   "confirm_before_order": true,
+   "language": "Hinglish"
+  },
+  "status": "pass",
+  "failures": [],
+  "violations": [],
+  "cart": [
+   "1 x Hyderabadi Chicken Biryani (Combo) ₹286"
+  ],
+  "replies": [
+   "Maine Tiffin Express 76 se Hyderabadi Chicken Biryani (Combo) ₹286 mein cart mein add kar di hai, jo 22 minute mein pahunch jayegi. Kya main order place kar doon?",
+   "Aapka order successfully place ho gaya hai! Yeh 22 minute mein Tiffin Express 76 se deliver ho jayegi."
+  ],
+  "tools": [
+   "search_restaurants {\"exclude_words\": [\"cashew\", \"kaju\", \"cahewnut\"], \"exclude_allergens\": [\"tree_nut\"], \"query\": \"biryani\"} -> done: 4 restaurants match, 40 unsafe dishes left out",
+   "add_to_cart {\"quantity\": 1, \"dish_id\": \"D1898\", \"mode\": \"add\"} -> done: 1 item, ₹286",
+   "preview_order {} -> done: 1 item, ₹286",
+   "place_order {} -> done: Order placed"
+  ],
+  "tool_calls": 4,
+  "input_tokens": 14975,
+  "output_tokens": 180,
+  "seconds": [
+   8.0,
+   5.3
   ]
  }
 ]
