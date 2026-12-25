@@ -15,11 +15,12 @@ let shownOrder = null; // the order on the bill, or null while it shows a cart
 
 // ---------- talking to the server ----------
 
-async function request(method, path, body) {
+async function request(method, path, body, timeout) {
   const response = await fetch(path, {
     method,
     headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) },
     body: body && JSON.stringify(body),
+    signal: timeout && AbortSignal.timeout(timeout),
   });
   if (response.ok) return response;
   const { error } = await response.json().catch(() => ({}));
@@ -44,10 +45,21 @@ async function listen(response, onEvent) {
 
 // ---------- the bill ----------
 
+let printed = ""; // what the paper shows, so it only prints out again when that changes
+
+function printBill(what) {
+  if (what === printed) return;
+  printed = what;
+  $("bill").classList.remove("printing");
+  void $("bill").offsetWidth; // makes the browser start the animation from the beginning
+  $("bill").classList.add("printing");
+}
+
 function showCart(cart, { warnings = [], address, askYes = false } = {}) {
   const bill = $("bill");
   shownCart = cart;
   shownOrder = null;
+  printBill(JSON.stringify([cart.items, askYes]));
   bill.replaceChildren(make("h2", "", cart.restaurant_name ?? "Your cart"));
   if (!cart.items.length) {
     bill.append(make("p", "", "Nothing here yet. Ask Genie for a dish and it will show up on this bill."));
@@ -82,7 +94,7 @@ function itemsTable(items, total) {
 
 /** A button that says something to Genie, so it goes through the same checks as typing it. */
 function sayButton(label, message) {
-  const button = make("button", "primary", label);
+  const button = make("button", "btn primary", label);
   button.addEventListener("click", () => send(message));
   return button;
 }
@@ -99,6 +111,7 @@ function showOrder(order) {
   const bill = $("bill");
   shownCart = null;
   shownOrder = order;
+  printBill(order.order_id);
   bill.replaceChildren(make("h2", "", order.restaurant_name));
   if (order.status === "CANCELLED") bill.append(make("p", "warning", "Cancelled"));
   else {
@@ -115,7 +128,7 @@ function showOrder(order) {
 
 /** Shown once the order is delivered, for the customer to confirm it really arrived. */
 function receivedButton(order) {
-  const button = make("button", "primary", "I’ve received my order");
+  const button = make("button", "btn primary", "I’ve received my order");
   button.addEventListener("click", async () => {
     button.disabled = true;
     try {
@@ -152,7 +165,7 @@ async function follow(order) {
 // ---------- chat ----------
 
 function addToChat(node) {
-  $("messages").append(node);
+  if ($("messages").lastChild !== node) $("messages").append(node); // moving a node restarts its animation
   $("messages").scrollTop = $("messages").scrollHeight;
   return node;
 }
@@ -210,6 +223,7 @@ async function send(text, { spoken = false } = {}) {
   const button = $("send");
   if (!text.trim() || button.disabled) return;
   button.disabled = true;
+  document.body.classList.add("busy");
   document.querySelector(".starters")?.remove();
   document.querySelectorAll("#bill button").forEach((b) => b.remove()); // an old "yes" must not be reused
   stopTalking();
@@ -271,6 +285,7 @@ async function send(text, { spoken = false } = {}) {
   else if (!billChanged && shownOrder) showOrder(shownOrder);
   if (spoken && reply) talk(reply.textContent);
   button.disabled = false;
+  document.body.classList.remove("busy");
   $("message").focus();
 }
 
@@ -293,6 +308,7 @@ function talk(text) {
 
 function showListening(on) {
   $("mic").setAttribute("aria-pressed", on);
+  document.body.classList.toggle("listening", on);
   $("mic").textContent = on ? "Listening" : "Speak";
 }
 
@@ -397,17 +413,28 @@ function readForm(form) {
   return data;
 }
 
+/** Shows a message while work runs, because the database can take a few seconds to wake up. */
+async function whileOpening(work) {
+  const note = $("opening");
+  note.textContent = "Opening your chat";
+  note.hidden = false;
+  const late = setTimeout(() => { note.textContent = "Still opening. The database is waking up."; }, 6000);
+  try { return await work; } finally { clearTimeout(late); note.hidden = true; }
+}
+
 async function enter(newToken) {
   token = newToken;
   localStorage.setItem("twiggy_token", token);
-  const [past, cart, [latest], me] = await Promise.all(
-    ["/api/chat", "/api/cart", "/api/orders", "/api/profile"].map((path) => api("GET", path)));
+  const [past, cart, [latest], me] = await whileOpening(Promise.all(
+    ["/api/chat", "/api/cart", "/api/orders", "/api/profile"].map((path) => api("GET", path, undefined, 25000))));
   profile = me;
   $("welcome").hidden = true;
   $("app").hidden = false;
   $("messages").replaceChildren();
+  $("messages").classList.remove("live"); // old messages are simply there, only new ones move
   past.forEach((m) => addMessage(m.role === "user" ? "user" : "genie", m.text));
   if (!past.length) showStarters();
+  $("messages").classList.add("live");
   showCart(cart);
   // After a reload, pick up an order that is on its way, or arrived today and is not confirmed yet.
   const today = latest && Date.now() / 1000 - latest.placed_at < 24 * 3600;
@@ -422,6 +449,7 @@ function logOut() {
   localStorage.removeItem("twiggy_token");
   $("app").hidden = true;
   $("welcome").hidden = false;
+  scrollTo(0, 0);
 }
 
 let signingUp = false;
@@ -444,9 +472,12 @@ $("account").addEventListener("submit", async (event) => {
 });
 
 $("guest").addEventListener("click", async () => {
+  $("guest-error").textContent = "";
   try {
     await enter((await api("POST", "/api/eval/token", { diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 500 })).token);
-  } catch (error) { $("account-error").textContent = error.message; }
+  } catch (error) {
+    $("guest-error").textContent = error.message;
+  }
 });
 
 $("open-profile").addEventListener("click", async () => {
@@ -484,5 +515,8 @@ $("composer").addEventListener("submit", (event) => {
   send(text);
 });
 
-if (token) enter(token).catch(logOut);
+if (token) enter(token).catch(() => {
+  logOut();
+  $("guest-error").textContent = "Your last chat couldn’t be opened. Log in again, or start a new one.";
+});
 else $("welcome").hidden = false;

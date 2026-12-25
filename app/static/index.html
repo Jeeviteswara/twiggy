@@ -3,39 +3,75 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F4EEE2">
   <title>Twiggy Genie</title>
   <meta name="description" content="Tell Genie what you feel like eating. It finds it, checks it is safe for you and orders it.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Mukta:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Mukta:wght@400;700&display=swap">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <main id="welcome" class="welcome" hidden>
-    <section class="pitch">
-      <h1>Say what you’re hungry for</h1>
-      <p>Genie finds it, checks it against your diet and allergies, and orders only after you say yes.</p>
-      <button id="guest" class="primary">Try it without an account</button>
-      <p class="small">You’ll be a vegetarian in Bengaluru with a peanut allergy and a ₹500 budget.</p>
-    </section>
-    <form id="account" class="account">
-      <h2 id="account-title">Log in</h2>
-      <label>Email <input name="email" type="email" autocomplete="email" required></label>
-      <label>Password <input name="password" type="password" minlength="8" autocomplete="current-password" required></label>
-      <div id="signup-fields" hidden></div>
-      <p id="account-error" class="error" role="alert"></p>
-      <button class="primary" id="account-submit">Log in</button>
-      <button type="button" class="link" id="account-switch">Create an account instead</button>
-    </form>
-  </main>
+  <canvas id="pool" class="pool" aria-hidden="true"></canvas>
 
-  <div id="app" class="app" hidden>
-    <header>
+  <p id="opening" class="card opening" role="status" hidden></p>
+
+  <div id="welcome" class="welcome" hidden>
+    <header class="bar">
       <span class="brand">Twiggy Genie</span>
       <nav>
-        <button class="link" id="open-profile">Diet and address</button>
-        <button class="link" id="new-chat">New chat</button>
-        <button class="link" id="log-out">Log out</button>
+        <a href="#how">How it works</a>
+        <a href="#account">Log in</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <h1>Say what you’re <span class="red">hungry</span> for</h1>
+        <p class="sub">Genie finds it, checks it against your diet and allergies, and orders only after you say yes.</p>
+        <div class="actions">
+          <button id="guest" class="btn primary">Try it without an account</button>
+          <a href="#account" class="btn">Log in</a>
+        </div>
+        <p class="guest-note">You’ll be a vegetarian in Bengaluru with a peanut allergy and a ₹500 budget.</p>
+        <p id="guest-error" class="error" role="alert"></p>
+      </section>
+
+      <div class="divider" aria-hidden="true"><i>✦</i></div>
+
+      <section id="how">
+        <h2>How it works</h2>
+        <p class="lead">Three steps, by typing or by voice, in English or Hindi.</p>
+        <div class="grid">
+          <div class="card" data-tilt><div class="layer"><span class="num">I</span><h3>Ask</h3><p>Say a dish, a mood or a budget. Genie searches 120 restaurants in six cities.</p><span class="line"></span></div></div>
+          <div class="card" data-tilt><div class="layer"><span class="num">II</span><h3>Check</h3><p>Dishes that break your diet or contain something you are allergic to can’t go into your cart.</p><span class="line"></span></div></div>
+          <div class="card" data-tilt><div class="layer"><span class="num">III</span><h3>Say yes</h3><p>You see the full bill first. Nothing is ordered until you agree to it.</p><span class="line"></span></div></div>
+        </div>
+      </section>
+
+      <div class="divider" aria-hidden="true"><i>✦</i></div>
+
+      <section>
+        <form id="account" class="card account">
+          <h2 id="account-title">Log in</h2>
+          <label>Email <input name="email" type="email" autocomplete="email" required></label>
+          <label>Password <input name="password" type="password" minlength="8" autocomplete="current-password" required></label>
+          <div id="signup-fields" hidden></div>
+          <p id="account-error" class="error" role="alert"></p>
+          <button class="btn primary" id="account-submit">Log in</button>
+          <button type="button" class="link" id="account-switch">Create an account instead</button>
+        </form>
+      </section>
+    </main>
+    <footer>Twiggy Genie is a simulator. No real food is delivered and no money is taken.</footer>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <header class="bar">
+      <span class="brand">Twiggy Genie</span>
+      <nav>
+        <button id="open-profile">Diet and address</button>
+        <button id="new-chat">New chat</button>
+        <button id="log-out">Log out</button>
       </nav>
     </header>
     <section class="chat" aria-label="Chat with Genie">
@@ -43,16 +79,16 @@
       <form id="composer" class="composer">
         <input id="message" aria-label="Message to Genie" placeholder="What would you like to eat?" maxlength="1000" autocomplete="off">
         <span id="voice" class="voice" hidden>
-          <button type="button" id="mic" class="mic" aria-pressed="false">Speak</button>
+          <button type="button" id="mic" class="btn mic" aria-pressed="false">Speak</button>
           <select id="voice-language" aria-label="Language you speak">
             <option value="en-IN">English</option>
             <option value="hi-IN">हिन्दी</option>
           </select>
         </span>
-        <button class="primary" id="send">Send</button>
+        <button class="btn primary" id="send">Send</button>
       </form>
     </section>
-    <aside class="bill" id="bill" aria-label="Your cart"></aside>
+    <div class="bill-slot"><aside class="card bill" id="bill" data-tilt aria-label="Your cart"></aside></div>
   </div>
 
   <dialog id="profile">
@@ -60,7 +96,7 @@
       <h2>Diet and address</h2>
       <div id="profile-fields"></div>
       <p id="profile-error" class="error" role="alert"></p>
-      <button class="primary">Save</button>
+      <button class="btn primary">Save</button>
       <button type="button" class="link" id="close-profile">Close</button>
     </form>
   </dialog>
@@ -89,5 +125,6 @@
     </div>
   </template>
   <script src="/static/app.js" type="module"></script>
+  <script src="/static/scene.js" type="module"></script>
 </body>
 </html>

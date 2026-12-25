@@ -117,7 +117,7 @@ the dish asked for, saying so counts as correct. Use `--resume` to continue afte
 ### Results
 
 Model: `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as backup. **Run 6 is the final agent**
-(24 Dec 2026, with two Hindi cases added). Only the delivery confirmation button and the admin page were added after it. Runs 1 to 5 were on 23 Dec.
+(24 Dec 2026, with two Hindi cases added). Only the delivery confirmation button, the admin page and the new look of the website were added after it. Runs 1 to 5 were on 23 Dec.
 
 | Measure | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Run 6 |
 |---|---|---|---|---|---|---|
@@ -159,3 +159,4 @@ The model varies, so a later run may score a little lower. Full answers for ever
 | 24 Dec | Claude | Added voice, Hindi script, usual orders, exact location and bill buttons; checked in a browser with a simulated microphone and location |
 | 25 Dec | Claude | Added the customer's delivery confirmation, my idea after using the app |
 | 25 Dec | Claude | Built the admin order log I asked for, with its own key, kept apart from customer logins |
+| 25 Dec | Claude | Redesigned the website from a template page in my own Claude account: ivory and crimson, a moving pool (`app/static/scene.js`) and tilting cards. An earlier dark version was dropped. Ordering code unchanged |

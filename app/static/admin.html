@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#F4EEE2">
   <title>Twiggy orders</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Mukta:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Mukta:wght@400;700&display=swap">
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/admin.css">
 </head>
@@ -16,11 +17,11 @@
     <h1>Twiggy orders</h1>
     <label>Admin key <input id="key" type="password" autocomplete="off" required></label>
     <p id="unlock-error" class="error" role="alert"></p>
-    <button class="primary">Open the order log</button>
+    <button class="btn primary">Open the order log</button>
   </form>
 
   <main id="log" hidden>
-    <header>
+    <header class="bar">
       <span class="brand">Twiggy orders</span>
       <button class="link" id="lock">Lock this page</button>
     </header>
