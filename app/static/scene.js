@@ -8,7 +8,7 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const GAP = 6, STEP = 1 / 120;
 // How the liquid feels: raise PULL for faster waves, lower KEEP to calm down sooner.
 const PULL = 0.25, SPRING = 0.0004, KEEP = 0.994, STIR = 0.13, SLOSH = 0.0012;
-let W = 0, H = 0, n = 0, level = 0, h, v, specks = [], drops = [];
+let W = 0, H = 0, n = 0, level = 0, h, v, drops = [];
 const random = (a, b) => a + Math.random() * (b - a);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -49,13 +49,6 @@ function resize() {
   if (!wider) return;
   n = Math.ceil(W / GAP) + 2;
   h = new Float32Array(n); v = new Float32Array(n);
-  // Fine spray that rides on the surface, denser and higher near the sides.
-  specks = Array.from({ length: Math.round(clamp(W / 6, 70, 240)) }, () => {
-    const e = Math.random() ** 2 * .22;
-    const u = Math.random() < .55 ? (Math.random() < .5 ? e : 1 - e) : Math.random();
-    const edge = Math.max(0, 1 - Math.min(u, 1 - u) / .22);
-    return { i: Math.floor(u * (n - 1)), up: Math.random() ** 2.2 * (26 + 130 * edge) + 2, r: random(.5, 1.7), len: random(1, 7), a: random(-.7, .7), o: random(.35, .9) };
-  });
 }
 
 const column = (x) => clamp(Math.round(x / GAP), 0, n - 1);
@@ -119,15 +112,6 @@ const close = () => { ctx.lineTo(W + GAP, H + 4); ctx.lineTo(-GAP, H + 4); ctx.c
 function draw(t) {
   ctx.clearRect(0, 0, W, H);
   const front = (i) => surface(i, t);
-  outline((i) => H - level - 11 - h[i] * .65 - Math.sin(i * .028 - t * .8 + 2) * 6); close(); // pale wash behind
-  ctx.fillStyle = "rgba(190,40,48,.38)"; ctx.fill();
-  ctx.lineCap = "round"; ctx.strokeStyle = "#8E0B16";
-  if (app.hidden) for (const s of specks) {
-    const lift = s.up * clamp(1 + v[s.i] * .25, .4, 2.2), x = s.i * GAP + s.a * lift * .3, y = front(s.i) - lift;
-    ctx.globalAlpha = s.o; ctx.lineWidth = s.r * 2;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - s.a * s.len, y + s.len); ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
   ctx.save(); outline(front); close(); ctx.clip(); // body of the pool
   ctx.drawImage(texture, -60 + clamp((h[n - 1] - h[0]) * .25, -50, 50), H - level - 175, W + 120, level + 180);
   const shade = ctx.createLinearGradient(0, H - level - 40, 0, H);
