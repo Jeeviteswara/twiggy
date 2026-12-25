@@ -38,7 +38,7 @@ function makeTexture() {
 const texture = makeTexture();
 
 /** Deep on the first page; in the chat it only reaches the message box, so it never covers text. */
-const depth = () => app.hidden ? clamp(H * .2, 90, 190) : composer.offsetHeight * .72;
+const depth = () => app.hidden ? clamp(H * .2, 90, 190) : Math.max(composer.offsetHeight, 60) * .72;
 
 function resize() {
   if (innerWidth === W && innerHeight === H) return;

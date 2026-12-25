@@ -7,7 +7,9 @@ const make = (tag, className, text) => {
   return node;
 };
 
-let token = localStorage.getItem("twiggy_token");
+// Kept for this tab only: a refresh keeps you in, but opening the site again asks you to log in.
+let token = sessionStorage.getItem("twiggy_token");
+localStorage.removeItem("twiggy_token"); // earlier versions kept it here for good
 let watching = null; // order id whose live updates we are following
 let profile = null;
 let shownCart = null; // the cart on the bill, or null while the bill shows an order
@@ -123,20 +125,24 @@ function showOrder(order) {
   }
   bill.append(itemsTable(order.items, order.total), make("p", "", `To ${order.address}`));
   if (order.received) bill.append(make("p", "warning", "You confirmed that you received this order."));
-  else if (order.status === "DELIVERED") bill.append(receivedButton(order));
+  else if (order.status === "DELIVERED") {
+    bill.append(receivedButton(order, (confirmed) => {
+      showOrder(confirmed);
+      addMessage("genie", "Thanks for confirming. Enjoy your meal!");
+    }, showError));
+  }
 }
 
 /** Shown once the order is delivered, for the customer to confirm it really arrived. */
-function receivedButton(order) {
+function receivedButton(order, onConfirmed, onError) {
   const button = make("button", "btn primary", "I’ve received my order");
   button.addEventListener("click", async () => {
     button.disabled = true;
     try {
-      showOrder(await api("POST", `/api/orders/${order.order_id}/received`));
-      addMessage("genie", "Thanks for confirming. Enjoy your meal!");
+      onConfirmed(await api("POST", `/api/orders/${order.order_id}/received`));
     } catch (error) {
       button.disabled = false;
-      showError(error);
+      onError(error);
     }
   });
   return button;
@@ -161,6 +167,69 @@ async function follow(order) {
   } catch { /* The connection dropped. Asking Genie "where is my order" picks it up again. */ }
   if (watching === order.order_id) watching = null;
 }
+
+// ---------- my orders ----------
+
+let ordersTimer = null; // set while the orders page is open
+let ordersShown = "";
+
+function pastOrder(order) {
+  const row = make("li", "card past");
+  const when = new Date(order.placed_at * 1000).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  const state = order.status === "CANCELLED" ? "Cancelled" : order.received ? "Received" : STAGES[order.status];
+  row.append(
+    make("h3", "", order.restaurant_name),
+    make("span", "price", `₹${order.total}`),
+    make("p", "when", when),
+    make("span", `state is-${order.status}`, state),
+    make("p", "", order.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")),
+    make("p", "", `To ${order.address}`));
+  if (order.status === "DELIVERED" && !order.received) {
+    row.append(receivedButton(order, (confirmed) => {
+      if (shownOrder?.order_id === confirmed.order_id) showOrder(confirmed);
+      refreshOrders();
+    }, (error) => { $("orders-note").textContent = error.message; }));
+  } else if (!["DELIVERED", "CANCELLED"].includes(order.status)) {
+    const track = make("button", "btn", "Track this order");
+    track.addEventListener("click", () => { showOrders(false); follow(order); });
+    row.append(track);
+  }
+  return row;
+}
+
+async function refreshOrders() {
+  const asked = token;
+  try {
+    const list = await api("GET", "/api/orders");
+    if (token !== asked || !ordersTimer) return; // logged out or closed while waiting
+    $("orders-note").textContent = !list.length ? "No orders yet. Ask Genie for something to eat."
+      : list.length === 20 ? "Your latest 20 orders, newest first." : "Newest first.";
+    const now = JSON.stringify(list);
+    if (now === ordersShown) return; // nothing changed, so leave the page alone
+    ordersShown = now;
+    $("orders-list").replaceChildren(...list.map(pastOrder));
+  } catch (error) {
+    if (token === asked) $("orders-note").textContent = error.message;
+  }
+}
+
+/** Swaps the chat and the bill for the list of orders, or back. */
+function showOrders(open) {
+  clearInterval(ordersTimer);
+  ordersTimer = null;
+  ordersShown = "";
+  $("orders-list").replaceChildren();
+  $("orders").hidden = !open;
+  document.querySelector(".chat").hidden = $("bill-slot").hidden = open;
+  $("open-orders").setAttribute("aria-expanded", open);
+  $("open-orders").textContent = open ? "Back to chat" : "My orders";
+  if (!open) return;
+  $("orders-note").textContent = "Loading your orders";
+  ordersTimer = setInterval(() => { if (!document.hidden) refreshOrders(); }, 10000);
+  refreshOrders();
+  $("orders-title").focus();
+}
+$("open-orders").addEventListener("click", () => showOrders($("orders").hidden));
 
 // ---------- chat ----------
 
@@ -424,7 +493,7 @@ async function whileOpening(work) {
 
 async function enter(newToken) {
   token = newToken;
-  localStorage.setItem("twiggy_token", token);
+  sessionStorage.setItem("twiggy_token", token);
   const [past, cart, [latest], me] = await whileOpening(Promise.all(
     ["/api/chat", "/api/cart", "/api/orders", "/api/profile"].map((path) => api("GET", path, undefined, 25000))));
   profile = me;
@@ -436,7 +505,7 @@ async function enter(newToken) {
   if (!past.length) showStarters();
   $("messages").classList.add("live");
   showCart(cart);
-  // After a reload, pick up an order that is on its way, or arrived today and is not confirmed yet.
+  // After a refresh, pick up an order that is on its way, or arrived today and is not confirmed yet.
   const today = latest && Date.now() / 1000 - latest.placed_at < 24 * 3600;
   if (!cart.items.length && today && latest.status !== "CANCELLED" && !latest.received) follow(latest);
   $("message").focus();
@@ -446,7 +515,8 @@ function logOut() {
   token = watching = profile = shownCart = shownOrder = null;
   stopTalking();
   speech?.cancel();
-  localStorage.removeItem("twiggy_token");
+  sessionStorage.removeItem("twiggy_token");
+  showOrders(false);
   $("app").hidden = true;
   $("welcome").hidden = false;
   scrollTo(0, 0);
@@ -499,6 +569,7 @@ $("profile-form").addEventListener("submit", async (event) => {
 });
 
 $("new-chat").addEventListener("click", async () => {
+  showOrders(false);
   try {
     await api("DELETE", "/api/chat");
     $("messages").replaceChildren();

@@ -69,6 +69,7 @@
     <header class="bar">
       <span class="brand">Twiggy Genie</span>
       <nav>
+        <button id="open-orders" aria-expanded="false">My orders</button>
         <button id="open-profile">Diet and address</button>
         <button id="new-chat">New chat</button>
         <button id="log-out">Log out</button>
@@ -88,7 +89,12 @@
         <button class="btn primary" id="send">Send</button>
       </form>
     </section>
-    <div class="bill-slot"><aside class="card bill" id="bill" data-tilt aria-label="Your cart"></aside></div>
+    <div class="bill-slot" id="bill-slot"><aside class="card bill" id="bill" data-tilt aria-label="Your cart"></aside></div>
+    <section id="orders" class="orders-page" aria-labelledby="orders-title" hidden>
+      <h2 id="orders-title" tabindex="-1">My orders</h2>
+      <p id="orders-note"></p>
+      <ul id="orders-list"></ul>
+    </section>
   </div>
 
   <dialog id="profile">
