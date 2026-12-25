@@ -239,6 +239,30 @@ def test_simulator_and_cancel(login):
     assert code(call("POST", f"/api/orders/{order_id}/cancel")) == "CANNOT_CANCEL"
 
 
+def test_customer_confirms_the_delivery(login, monkeypatch):
+    call, stranger = login(), login()
+    add(call, dish_where())
+    cid = call("POST", "/api/orders/preview").json()["confirmation_id"]
+    path = f"/api/orders/{call('POST', '/api/orders', {'confirmation_id': cid}).json()['order']['order_id']}"
+    assert code(call("POST", f"{path}/received")) == "NOT_DELIVERED"
+    monkeypatch.setattr(config, "ORDER_STAGE_SECONDS", 0.0001)
+    assert call("GET", path).json()["received"] is False
+    assert stranger("POST", f"{path}/received").status_code == 404
+    for _press in range(2):
+        order = call("POST", f"{path}/received").json()
+        assert order["received"] is True and order["status"] == "DELIVERED"
+    assert call("GET", "/api/orders").json()[0]["received"] is True
+
+
+def test_cancelled_order_cannot_be_received(login):
+    call = login()
+    add(call, dish_where())
+    cid = call("POST", "/api/orders/preview").json()["confirmation_id"]
+    path = f"/api/orders/{call('POST', '/api/orders', {'confirmation_id': cid}).json()['order']['order_id']}"
+    call("POST", f"{path}/cancel")
+    assert code(call("POST", f"{path}/received")) == "NOT_DELIVERED"
+
+
 def test_cannot_cancel_once_cooking(login, monkeypatch):
     call = login()
     add(call, dish_where())

@@ -11,6 +11,7 @@ let token = localStorage.getItem("twiggy_token");
 let watching = null; // order id whose live updates we are following
 let profile = null;
 let shownCart = null; // the cart on the bill, or null while the bill shows an order
+let shownOrder = null; // the order on the bill, or null while it shows a cart
 
 // ---------- talking to the server ----------
 
@@ -46,6 +47,7 @@ async function listen(response, onEvent) {
 function showCart(cart, { warnings = [], address, askYes = false } = {}) {
   const bill = $("bill");
   shownCart = cart;
+  shownOrder = null;
   bill.replaceChildren(make("h2", "", cart.restaurant_name ?? "Your cart"));
   if (!cart.items.length) {
     bill.append(make("p", "", "Nothing here yet. Ask Genie for a dish and it will show up on this bill."));
@@ -90,12 +92,13 @@ const NEWS = {
   ACCEPTED: (place) => `${place} has accepted your order.`,
   PREPARING: (place) => `${place} is cooking your food now.`,
   OUT_FOR_DELIVERY: (place) => `Your food has left ${place} and is on its way.`,
-  DELIVERED: () => "Your order has been delivered. Enjoy your meal!",
+  DELIVERED: () => "Your order has been delivered. Please confirm on the bill once you have it.",
 };
 
 function showOrder(order) {
   const bill = $("bill");
   shownCart = null;
+  shownOrder = order;
   bill.replaceChildren(make("h2", "", order.restaurant_name));
   if (order.status === "CANCELLED") bill.append(make("p", "warning", "Cancelled"));
   else {
@@ -106,9 +109,31 @@ function showOrder(order) {
     bill.append(stages);
   }
   bill.append(itemsTable(order.items, order.total), make("p", "", `To ${order.address}`));
+  if (order.received) bill.append(make("p", "warning", "You confirmed that you received this order."));
+  else if (order.status === "DELIVERED") bill.append(receivedButton(order));
+}
+
+/** Shown once the order is delivered, for the customer to confirm it really arrived. */
+function receivedButton(order) {
+  const button = make("button", "primary", "I’ve received my order");
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      showOrder(await api("POST", `/api/orders/${order.order_id}/received`));
+      addMessage("genie", "Thanks for confirming. Enjoy your meal!");
+    } catch (error) {
+      button.disabled = false;
+      showError(error);
+    }
+  });
+  return button;
 }
 
 async function follow(order) {
+  if (order.status === "DELIVERED" && order.received === undefined) {
+    // Orders that come through the chat don't say whether the customer confirmed them.
+    order = await api("GET", `/api/orders/${order.order_id}`).catch(() => order);
+  }
   showOrder(order);
   if (watching === order.order_id || ["DELIVERED", "CANCELLED"].includes(order.status)) return;
   watching = order.order_id;
@@ -243,6 +268,7 @@ async function send(text, { spoken = false } = {}) {
   }
   thinking.remove();
   if (!billChanged && shownCart) showCart(shownCart); // bring the buttons back
+  else if (!billChanged && shownOrder) showOrder(shownOrder);
   if (spoken && reply) talk(reply.textContent);
   button.disabled = false;
   $("message").focus();
@@ -383,13 +409,14 @@ async function enter(newToken) {
   past.forEach((m) => addMessage(m.role === "user" ? "user" : "genie", m.text));
   if (!past.length) showStarters();
   showCart(cart);
-  // After a reload, pick up an order that is still on its way.
-  if (!cart.items.length && latest && !["DELIVERED", "CANCELLED"].includes(latest.status)) follow(latest);
+  // After a reload, pick up an order that is on its way, or arrived today and is not confirmed yet.
+  const today = latest && Date.now() / 1000 - latest.placed_at < 24 * 3600;
+  if (!cart.items.length && today && latest.status !== "CANCELLED" && !latest.received) follow(latest);
   $("message").focus();
 }
 
 function logOut() {
-  token = watching = profile = shownCart = null;
+  token = watching = profile = shownCart = shownOrder = null;
   stopTalking();
   speech?.cancel();
   localStorage.removeItem("twiggy_token");

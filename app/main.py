@@ -148,6 +148,8 @@ API_ROUTES = [
     Route("/api/orders", private(lambda u, b, r: orders.place_order(u, b.get("confirmation_id", ""))),
           methods=["POST"]),
     Route("/api/orders/{id}", private(lambda u, b, r: orders.track_order(u, r.path_params["id"]))),
+    Route("/api/orders/{id}/received", private(lambda u, b, r: orders.confirm_received(u, r.path_params["id"])),
+          methods=["POST"]),
     Route("/api/orders/{id}/cancel", private(lambda u, b, r: orders.cancel_order(u, r.path_params["id"])),
           methods=["POST"]),
 ]

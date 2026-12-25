@@ -49,11 +49,13 @@ erDiagram
     users ||--o{ confirmations : "is asked"
     users ||--o{ orders : places
     restaurants ||--o{ orders : receives
+    orders ||--o| receipts : "confirmed by"
     users ||--o| chats : has
 ```
 
 - `cart_items` has the key (user, dish), so a user has one cart and no duplicate rows.
 - `orders.items` is a copy of the dishes and prices at the time of ordering, not a link to the menu.
+- `receipts` holds the customer's own confirmation that the food arrived. `DELIVERED` stays the last order status.
 - `tokens` stores only a SHA-256 hash. Passwords use scrypt with a salt per user.
 - Every query on carts, orders and confirmations includes the user id. Another user's order looks like one that does
   not exist.

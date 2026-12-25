@@ -21,6 +21,7 @@ also create an account with your own diet, allergies and address. See [ARCHITECT
 | G1 Streaming and tool trace | Done |
 | G2 Memory of past orders | Done: "my usual", worked out from past orders and checked against today's profile |
 | G3 Live order tracking | Done (server-sent events) |
+| Extra: confirm delivery | Done: "I've received my order" on the bill once an order is delivered |
 | Bonus: voice | Done: speech in and out, in browsers with speech recognition (Chrome, Edge) |
 | Bonus: Hinglish | Done: Hinglish and Hindi script, including allergies and "haan" |
 | Bonus: time of day | Done: the first suggestions change with the time |
@@ -114,8 +115,8 @@ the dish asked for, saying so counts as correct. Use `--resume` to continue afte
 
 ### Results
 
-Model: `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as backup. **Run 6 is the final code**
-(24 Dec 2026, with two Hindi cases added). Runs 1 to 5 were on 23 Dec.
+Model: `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as backup. **Run 6 is the final agent**
+(24 Dec 2026, with two Hindi cases added). Only the delivery confirmation button was added after it. Runs 1 to 5 were on 23 Dec.
 
 | Measure | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Run 6 |
 |---|---|---|---|---|---|---|
@@ -155,3 +156,4 @@ The model varies, so a later run may score a little lower. Full answers for ever
 | 24 Dec | Claude | Probed the server with messy wording; found that "seafood" or "ghee" allergies and "no peanuts or dairy" were not fully understood. Fixed, with 30 more tests |
 | 24 Dec | Claude | Wrote 15 more cases before changing anything: 4 of 15 passed. Moved the reading of requests into its own module, fixed the causes, then checked with 45 new phrases, which found more mistakes, also fixed |
 | 24 Dec | Claude | Added voice, Hindi script, usual orders, exact location and bill buttons; checked in a browser with a simulated microphone and location |
+| 25 Dec | Claude | Added the customer's delivery confirmation, my idea after using the app |

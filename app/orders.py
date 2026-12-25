@@ -179,11 +179,14 @@ def _status(order: dict, now: float | None = None) -> str:
     return STAGES[min(int(elapsed // config.ORDER_STAGE_SECONDS), len(STAGES) - 1)]
 
 
+_ORDERS = "SELECT o.*, r.received_at FROM orders o LEFT JOIN receipts r ON r.order_id = o.id WHERE o.user_id = ?"
+
+
 def _find_order(db, user: dict, order_id: str | None) -> dict:
     if order_id:
-        order = db.one("SELECT * FROM orders WHERE id = ? AND user_id = ?", (str(order_id), user["id"]))
+        order = db.one(f"{_ORDERS} AND o.id = ?", (user["id"], str(order_id)))
     else:
-        order = db.one("SELECT * FROM orders WHERE user_id = ? ORDER BY placed_at DESC LIMIT 1", (user["id"],))
+        order = db.one(f"{_ORDERS} ORDER BY o.placed_at DESC LIMIT 1", (user["id"],))
     if not order:
         # Same answer for "does not exist" and "belongs to someone else".
         raise TwiggyError("ORDER_NOT_FOUND", "No such order.", 404)
@@ -196,7 +199,8 @@ def _order_view(order: dict) -> dict:
             "restaurant_id": order["restaurant_id"],
             "restaurant_name": get_restaurant(order["restaurant_id"])["name"],
             "items": json.loads(order["items"]), "total": order["total"],
-            "eta_minutes": order["eta_minutes"], "address": order["address"], "placed_at": order["placed_at"]}
+            "eta_minutes": order["eta_minutes"], "address": order["address"], "placed_at": order["placed_at"],
+            "received": order["received_at"] is not None}
 
 
 def track_order(user: dict, order_id: str | None = None) -> dict:
@@ -208,7 +212,23 @@ def track_order(user: dict, order_id: str | None = None) -> dict:
 def list_orders(user: dict) -> list[dict]:
     with transaction() as db:
         return [_order_view(o) for o in db.all(
-            "SELECT * FROM orders WHERE user_id = ? ORDER BY placed_at DESC LIMIT 20", (user["id"],))]
+            f"{_ORDERS} ORDER BY o.placed_at DESC LIMIT 20", (user["id"],))]
+
+
+def confirm_received(user: dict, order_id: str) -> dict:
+    """The customer says the food arrived. Pressing it twice changes nothing.
+
+    DELIVERED stays the last status, as the brief defines it: that is what the restaurant's side
+    says, and this is what the customer says.
+    """
+    with transaction() as db:
+        order = _find_order(db, user, order_id)
+        status = _status(order)
+        if status != "DELIVERED":
+            raise TwiggyError("NOT_DELIVERED", f"The order is {status}, so it can't be confirmed as received.", 409)
+        db.run("INSERT INTO receipts (order_id, received_at) VALUES (?, ?) ON CONFLICT (order_id) DO NOTHING",
+               (order["id"], time.time()))
+        return _order_view(_find_order(db, user, order["id"]))
 
 
 def usual(user: dict) -> list[dict]:

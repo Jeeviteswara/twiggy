@@ -41,6 +41,10 @@ SCHEMA = [
         restaurant_id TEXT NOT NULL REFERENCES restaurants(id), items TEXT NOT NULL,
         total INTEGER NOT NULL, eta_minutes INTEGER NOT NULL, address TEXT NOT NULL,
         placed_at DOUBLE PRECISION NOT NULL, cancelled_at DOUBLE PRECISION)""",
+    # The customer's own word that the food arrived. Its own table, so databases that are already
+    # in use get it on the next start without changing the orders table.
+    """CREATE TABLE IF NOT EXISTS receipts (
+        order_id TEXT PRIMARY KEY REFERENCES orders(id), received_at DOUBLE PRECISION NOT NULL)""",
     """CREATE TABLE IF NOT EXISTS chats (
         user_id TEXT PRIMARY KEY REFERENCES users(id), state TEXT NOT NULL)""",
     "CREATE INDEX IF NOT EXISTS orders_by_user ON orders (user_id, placed_at)",
