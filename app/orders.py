@@ -167,7 +167,7 @@ def place_order(user: dict, confirmation_id: str) -> dict:
 
 # ---------- orders and simulator ----------
 
-def _status(order: dict, now: float | None = None) -> str:
+def status_of(order: dict, now: float | None = None) -> str:
     """The simulator: status is worked out from the clock.
 
     With no background job there is nothing to crash or restart, and it keeps
@@ -177,6 +177,18 @@ def _status(order: dict, now: float | None = None) -> str:
         return "CANCELLED"
     elapsed = (now or time.time()) - order["placed_at"]
     return STAGES[min(int(elapsed // config.ORDER_STAGE_SECONDS), len(STAGES) - 1)]
+
+
+def timeline(order: dict) -> list[dict]:
+    """When the order reached each stage, worked out from the clock like the status itself."""
+    end = order["cancelled_at"] or time.time()
+    log = [{"event": stage, "at": order["placed_at"] + i * config.ORDER_STAGE_SECONDS} for i, stage in enumerate(STAGES)]
+    log = [entry for entry in log if entry["at"] <= end]
+    if order["cancelled_at"]:
+        log.append({"event": "CANCELLED", "at": order["cancelled_at"]})
+    if order.get("received_at"):
+        log.append({"event": "RECEIVED", "at": order["received_at"]})
+    return log
 
 
 _ORDERS = "SELECT o.*, r.received_at FROM orders o LEFT JOIN receipts r ON r.order_id = o.id WHERE o.user_id = ?"
@@ -194,7 +206,7 @@ def _find_order(db, user: dict, order_id: str | None) -> dict:
 
 
 def _order_view(order: dict) -> dict:
-    status = _status(order)
+    status = status_of(order)
     return {"order_id": order["id"], "status": status, "can_cancel": status in CANCELLABLE,
             "restaurant_id": order["restaurant_id"],
             "restaurant_name": get_restaurant(order["restaurant_id"])["name"],
@@ -223,7 +235,7 @@ def confirm_received(user: dict, order_id: str) -> dict:
     """
     with transaction() as db:
         order = _find_order(db, user, order_id)
-        status = _status(order)
+        status = status_of(order)
         if status != "DELIVERED":
             raise TwiggyError("NOT_DELIVERED", f"The order is {status}, so it can't be confirmed as received.", 409)
         db.run("INSERT INTO receipts (order_id, received_at) VALUES (?, ?) ON CONFLICT (order_id) DO NOTHING",
@@ -261,7 +273,7 @@ def cancel_order(user: dict, order_id: str) -> dict:
     with transaction() as db:
         db.lock_user(user["id"])
         order = _find_order(db, user, order_id)
-        status = _status(order)
+        status = status_of(order)
         if status not in CANCELLABLE:
             raise TwiggyError("CANNOT_CANCEL", f"The order is {status} and can no longer be cancelled.", 409)
         db.run("UPDATE orders SET cancelled_at = ? WHERE id = ?", (time.time(), order["id"]))

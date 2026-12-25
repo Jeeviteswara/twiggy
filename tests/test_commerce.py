@@ -228,7 +228,7 @@ def test_over_budget_asks_twice(login):
 def test_simulator_and_cancel(login):
     order = {"placed_at": 1000.0, "cancelled_at": None}
     step = config.ORDER_STAGE_SECONDS
-    seen = [orders._status(order, 1000 + step * n + 1) for n in range(6)]
+    seen = [orders.status_of(order, 1000 + step * n + 1) for n in range(6)]
     assert seen == [*orders.STAGES, "DELIVERED"]
 
     call = login()
@@ -268,5 +268,5 @@ def test_cannot_cancel_once_cooking(login, monkeypatch):
     add(call, dish_where())
     cid = call("POST", "/api/orders/preview").json()["confirmation_id"]
     order_id = call("POST", "/api/orders", {"confirmation_id": cid}).json()["order"]["order_id"]
-    monkeypatch.setattr(orders, "_status", lambda *_: "PREPARING")
+    monkeypatch.setattr(orders, "status_of", lambda *_: "PREPARING")
     assert code(call("POST", f"/api/orders/{order_id}/cancel")) == "CANNOT_CANCEL"

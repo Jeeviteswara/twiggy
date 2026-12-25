@@ -52,6 +52,8 @@ LLM_TIMEOUT_SECONDS = float(_env("LLM_TIMEOUT_SECONDS") or 20)
 LLM_API_KEY = _env("LLM_API_KEY")
 DAILY_MESSAGES_PER_USER = int(_env("DAILY_MESSAGES_PER_USER") or 100)
 
+ADMIN_KEY = _env("ADMIN_KEY")  # opens /admin; empty means the page is off
+
 HIGH_VALUE_LIMIT = 2000  # rupees: above this the user must confirm twice
 AVERAGE_SPEED_KMPH = 25  # city traffic, used for travel time
 MAX_QUANTITY = 50

@@ -13,7 +13,7 @@ from starlette.responses import FileResponse, JSONResponse, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from . import catalog, config, db, genie, mcp_server, orders, users
+from . import admin, catalog, config, db, genie, mcp_server, orders, users
 from .errors import TwiggyError
 
 
@@ -45,6 +45,14 @@ def private(action):
     async def endpoint(request: Request):
         user = await run_in_threadpool(users.user_for_token, _bearer(request))
         return JSONResponse(await run_in_threadpool(action, user, await _body(request), request))
+    return endpoint
+
+
+def admin_only(action):
+    """Route that needs the admin key. Customer tokens do not work here."""
+    async def endpoint(request: Request):
+        admin.check_key(_bearer(request))
+        return JSONResponse(await run_in_threadpool(action), headers={"Cache-Control": "no-store"})
     return endpoint
 
 
@@ -120,12 +128,19 @@ async def _page(_request):
     return FileResponse(config.ROOT / "app" / "static" / "index.html", headers=_PAGE_HEADERS)
 
 
+async def _admin_page(_request):
+    return FileResponse(config.ROOT / "app" / "static" / "admin.html",
+                        headers={**_PAGE_HEADERS, "X-Robots-Tag": "noindex"})
+
+
 async def _on_error(_request, error: TwiggyError):
     return JSONResponse({"error": {"code": error.code, "message": error.message}}, error.status)
 
 
 API_ROUTES = [
     Route("/", _page),
+    Route("/admin", _admin_page),
+    Route("/api/admin/orders", admin_only(admin.order_log)),
     Mount("/static", app=StaticFiles(directory=config.ROOT / "app" / "static")),
     Route("/api/chat", _chat, methods=["POST"]),
     Route("/api/chat", private(lambda u, b, r: genie.history(u))),

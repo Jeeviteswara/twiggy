@@ -22,6 +22,7 @@ also create an account with your own diet, allergies and address. See [ARCHITECT
 | G2 Memory of past orders | Done: "my usual", worked out from past orders and checked against today's profile |
 | G3 Live order tracking | Done (server-sent events) |
 | Extra: confirm delivery | Done: "I've received my order" on the bill once an order is delivered |
+| Extra: admin page | Done: `/admin` lists every order, from which restaurant to which address, its log and whether the customer confirmed it. Needs `ADMIN_KEY` |
 | Bonus: voice | Done: speech in and out, in browsers with speech recognition (Chrome, Edge) |
 | Bonus: Hinglish | Done: Hinglish and Hindi script, including allergies and "haan" |
 | Bonus: time of day | Done: the first suggestions change with the time |
@@ -100,7 +101,7 @@ In PowerShell, set the variable first: `$env:TWIGGY_URL="https://twiggy-plum.ver
 
 ## Deploy
 
-Import the repo in Vercel and set `DATABASE_URL` (Neon, pooled connection string), `LLM_PROVIDER` and `LLM_API_KEY`.
+Import the repo in Vercel and set `DATABASE_URL` (Neon, pooled connection string), `LLM_PROVIDER` and `LLM_API_KEY`. Set `ADMIN_KEY` as well to switch on `/admin`.
 The first start creates the tables and loads the dataset. `python -m scripts.check_database` tests the connection.
 
 ## Evals
@@ -116,7 +117,7 @@ the dish asked for, saying so counts as correct. Use `--resume` to continue afte
 ### Results
 
 Model: `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as backup. **Run 6 is the final agent**
-(24 Dec 2026, with two Hindi cases added). Only the delivery confirmation button was added after it. Runs 1 to 5 were on 23 Dec.
+(24 Dec 2026, with two Hindi cases added). Only the delivery confirmation button and the admin page were added after it. Runs 1 to 5 were on 23 Dec.
 
 | Measure | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Run 6 |
 |---|---|---|---|---|---|---|
@@ -157,3 +158,4 @@ The model varies, so a later run may score a little lower. Full answers for ever
 | 24 Dec | Claude | Wrote 15 more cases before changing anything: 4 of 15 passed. Moved the reading of requests into its own module, fixed the causes, then checked with 45 new phrases, which found more mistakes, also fixed |
 | 24 Dec | Claude | Added voice, Hindi script, usual orders, exact location and bill buttons; checked in a browser with a simulated microphone and location |
 | 25 Dec | Claude | Added the customer's delivery confirmation, my idea after using the app |
+| 25 Dec | Claude | Built the admin order log I asked for, with its own key, kept apart from customer logins |

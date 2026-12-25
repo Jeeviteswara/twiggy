@@ -32,6 +32,7 @@ flowchart LR
 | `app/query.py` | Turns wording such as "spicy, under ₹300, no nuts" into filters |
 | `app/catalog.py` | Search and menus, seen through one user's profile |
 | `app/orders.py` | Cart, confirmation ids, orders, simulator |
+| `app/admin.py` | The order log for the admin. The only code that reads across users |
 | `app/users.py` | Accounts, passwords, tokens |
 | `app/mcp_server.py` | Typed tools over the functions above |
 | `app/genie.py` | Agent loop, and what the model may do in this chat |
@@ -59,6 +60,11 @@ erDiagram
 - `tokens` stores only a SHA-256 hash. Passwords use scrypt with a salt per user.
 - Every query on carts, orders and confirmations includes the user id. Another user's order looks like one that does
   not exist.
+
+**The admin page** (`/admin`) shows the latest 200 orders of all users, so it is kept apart from everything else. It needs
+`ADMIN_KEY`, which is only set on the server; a customer's token does not open it, and without a key it is off. It shows
+names and addresses but not emails. All text is written as plain text, never as HTML, because customers choose their own
+name and address.
 
 ## How an order is confirmed
 

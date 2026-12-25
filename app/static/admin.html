@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Twiggy orders</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Mukta:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/admin.css">
+</head>
+<body>
+  <form id="unlock" class="unlock" hidden>
+    <h1>Twiggy orders</h1>
+    <label>Admin key <input id="key" type="password" autocomplete="off" required></label>
+    <p id="unlock-error" class="error" role="alert"></p>
+    <button class="primary">Open the order log</button>
+  </form>
+
+  <main id="log" hidden>
+    <header>
+      <span class="brand">Twiggy orders</span>
+      <button class="link" id="lock">Lock this page</button>
+    </header>
+    <p id="summary" class="summary" role="status"></p>
+    <form id="filters" class="filters">
+      <label>Search <input name="search" type="search" placeholder="Customer, restaurant, address, dish or order id"></label>
+      <label>Status
+        <select name="status">
+          <option value="">All</option>
+          <option value="ACTIVE">Not delivered yet</option>
+          <option value="WAITING">Delivered, not confirmed</option>
+          <option value="RECEIVED">Confirmed by the customer</option>
+          <option value="CANCELLED">Cancelled</option>
+        </select>
+      </label>
+      <label class="tick"><input name="accounts" type="checkbox"> Hide guests and test orders</label>
+    </form>
+    <p id="log-error" class="error" role="alert"></p>
+    <div class="scroll">
+      <table class="orders">
+        <thead><tr><th>Placed</th><th>Customer</th><th>From</th><th>To</th><th>Order</th><th>Total</th><th>Status</th><th>Customer confirmed</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+  <script src="/static/admin.js" type="module"></script>
+</body>
+</html>
